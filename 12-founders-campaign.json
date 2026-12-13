@@ -1,5 +1,5 @@
 {
-  "name": "12.Craft Mountain – Founders Campaign",
+  "name": "12.Craft Mountain – Text Campaigns (Founders, Christmas)",
   "nodes": [
     {
       "parameters": {
@@ -20,7 +20,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// ============================================================\n// CONFIG - Founders text campaign in batches (see README.md)\n// ============================================================\nreturn [{ json: {\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  SECRET: 'VTNLn3qmT0Sw2dcuICHPBtNdeBqA2BzQCKUaUpmN',            // the bar site API (workflow 6) calls this workflow with it; keep both the same\n  BATCHES: 6,                      // batches that exist from the start; \"New batch\" adds more (founders-batch-7 ...)\n  MAX_BATCH_SIZE: 490,             // a new batch stays under the 500 texts a day limit\n  BATCH_TAG: 'founders-batch-',\n  SEND_TAG: 'founders-send',       // the GHL workflow \"Founders Essential Text Blast\" starts when this tag is added\n  TEXT_TAGS: ['founders-text-1-sent', 'founders-text-2-sent', 'founders-text-3-sent'], // added by that workflow after each text\n  ENROLLEE_TAGS: ['2026-07-24 - founding member + one - enrollee', '2026-07-24 - founding member - enrollee'], // never texted by this campaign\n  TEST_DEFAULT: { email: 'test.user01@mail.com', phone: '+14375293053' }, // \"Send test\" texts this person unless another email and number are typed\n  TIMEZONE: 'America/Denver',      // \"today\" for the one-batch-a-day rule (SMS limit is 500 a day)\n}}];"
+        "jsCode": "// ============================================================\n// CONFIG - text campaigns in batches: Founders and Christmas (see README.md)\n// ============================================================\nreturn [{ json: {\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  SECRET: 'VTNLn3qmT0Sw2dcuICHPBtNdeBqA2BzQCKUaUpmN',            // the bar site API (workflow 6) calls this workflow with it; keep both the same\n  BATCHES: 6,                      // batches that exist from the start; \"New batch\" adds more (founders-batch-7 ...). All campaigns use the same batches.\n  MAX_BATCH_SIZE: 490,             // a new batch stays under the 500 texts a day limit\n  BATCH_TAG: 'founders-batch-',\n  ENROLLEE_TAGS: ['2026-07-24 - founding member + one - enrollee', '2026-07-24 - founding member - enrollee'], // never put in a new batch\n  TEST_DEFAULT: { email: 'test.user01@mail.com', phone: '+14375293053' }, // \"Send test\" uses this person unless another email and number are typed\n  TIMEZONE: 'America/Denver',      // \"today\" for the one-batch-a-day rule (SMS limit is 500 a day)\n  CAMPAIGNS: {\n    founders: {\n      STATE: 'campaign',\n      SEND_TAG: 'founders-send',   // the GHL workflow \"Founders Essential Text Blast\" starts when this tag is added\n      TEXT_TAGS: ['founders-text-1-sent', 'founders-text-2-sent', 'founders-text-3-sent'], // added by that workflow after each text\n    },\n    christmas: {\n      STATE: 'christmas',\n      SEND_TAG: 'christmas-send',  // GHL workflow \"Christmas Special Text Blast\": one text (partner offer for members, Essentials offer for others)\n      TEXT_TAGS: ['christmas-text-sent'],\n      EMAIL_SEND_TAG: 'christmas-email-send', // GHL workflow \"Christmas Special Email\": email now, last-chance email Dec 23\n      EMAIL_TAGS: ['christmas-email-1-sent', 'christmas-email-2-sent'],\n      SKIP_TAG: 'christmas-2026-enrollee', // already joined: not emailed (the GHL workflows skip them too)\n      START_DATE: '2026-12-15',    // nothing real is sent before this day (tests are)\n      END_DATE: '2026-12-25',\n    },\n  },\n}}];"
       },
       "id": "037c6be1-9648-45d8-9e75-ef42ff1a39f1",
       "name": "Config",
@@ -33,7 +33,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Checks the secret and the request. A batch can be started once, and only one batch a day (the daily SMS limit).\nconst cfg = $('Config').first().json;\nconst body = $('Campaign Webhook').first().json.body || {};\nconst fail = (msg) => [{ json: { ok: false, error: msg } }];\nif (!cfg.SECRET || body.secret !== cfg.SECRET) return fail('Not allowed');\nconst state = $getWorkflowStaticData('global');\nstate.campaign = state.campaign || { batches: {} };\nconst maxBatch = state.campaign.maxBatch || cfg.BATCHES;\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: cfg.TIMEZONE });\nif (body.action === 'campaign-test') {\n  const email = String(body.email || cfg.TEST_DEFAULT.email).trim().toLowerCase();\n  let phone = String(body.phone || cfg.TEST_DEFAULT.phone).replace(/[^\\d+]/g, '');\n  if (!phone.startsWith('+')) phone = (phone.length === 10 ? '+1' : '+') + phone;\n  if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) return fail('Enter a valid email address');\n  if (!/^\\+\\d{10,15}$/.test(phone)) return fail('Enter a valid phone number, for example +1 437 529 3053');\n  return [{ json: { ok: true, action: 'test', batch: 0, email, phone } }];\n}\nif (body.action === 'campaign-newbatch') {\n  const preview = body.preview === true;\n  const size = parseInt(body.size, 10);\n  if (!preview && !(size >= 1 && size <= cfg.MAX_BATCH_SIZE)) return fail('Choose a size from 1 to ' + cfg.MAX_BATCH_SIZE);\n  return [{ json: { ok: true, action: 'newbatch', batch: 0, preview, size: preview ? 0 : size } }];\n}\nconst action = body.action === 'campaign-send' ? 'send' : 'status';\nif (action === 'send') {\n  const batch = parseInt(body.batch, 10);\n  if (!(batch >= 1 && batch <= maxBatch)) return fail('Unknown batch');\n  const b = state.campaign.batches;\n  if (b[batch]) return fail('Batch ' + batch + ' was already started');\n  const other = Object.keys(b).find((k) => b[k].startedDate === today);\n  if (other) return fail('Batch ' + other + ' was already started today. Send one batch a day to stay under the SMS limit.');\n  b[batch] = { startedAt: new Date().toISOString(), startedDate: today };\n  return [{ json: { ok: true, action, batch } }];\n}\nreturn [{ json: { ok: true, action, batch: 0 } }];"
+        "jsCode": "// Checks the secret and the request. A batch can be started once per campaign, and only one batch a day across campaigns (the daily SMS limit).\nconst cfg = $('Config').first().json;\nconst body = $('Campaign Webhook').first().json.body || {};\nconst fail = (msg) => [{ json: { ok: false, error: msg } }];\nif (!cfg.SECRET || body.secret !== cfg.SECRET) return fail('Not allowed');\nconst campaign = cfg.CAMPAIGNS[body.campaign] ? body.campaign : 'founders';\nconst cc = cfg.CAMPAIGNS[campaign];\nconst base = { ok: true, campaign, stateKey: cc.STATE, sendTag: cc.SEND_TAG, sendTags: [cc.SEND_TAG, ...(cc.EMAIL_SEND_TAG ? [cc.EMAIL_SEND_TAG] : [])] };\nconst state = $getWorkflowStaticData('global');\nstate.campaign = state.campaign || { batches: {} };   // also holds maxBatch, shared by all campaigns\nstate[cc.STATE] = state[cc.STATE] || { batches: {} };\nconst maxBatch = state.campaign.maxBatch || cfg.BATCHES;\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: cfg.TIMEZONE });\nconst tooEarly = () => (cc.START_DATE && today < cc.START_DATE ? 'The ' + campaign + ' campaign starts on ' + cc.START_DATE + '. You can send a test before then.' : '');\nconst tooLate = () => (cc.END_DATE && today > cc.END_DATE ? 'The ' + campaign + ' campaign ended on ' + cc.END_DATE + '.' : '');\nif (body.action === 'campaign-test') {\n  const email = String(body.email || cfg.TEST_DEFAULT.email).trim().toLowerCase();\n  let phone = String(body.phone || cfg.TEST_DEFAULT.phone).replace(/[^\\d+]/g, '');\n  if (!phone.startsWith('+')) phone = (phone.length === 10 ? '+1' : '+') + phone;\n  if (!/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(email)) return fail('Enter a valid email address');\n  if (!/^\\+\\d{10,15}$/.test(phone)) return fail('Enter a valid phone number, for example +1 437 529 3053');\n  // channel: 'email' | 'text' | 'both' - only that channel's send tag is removed and added again\n  const channel = ['email', 'text'].includes(body.channel) ? body.channel : 'both';\n  const sendTags = channel === 'email' ? (cc.EMAIL_SEND_TAG ? [cc.EMAIL_SEND_TAG] : []) : channel === 'text' ? [cc.SEND_TAG] : base.sendTags;\n  if (!sendTags.length) return fail('This campaign has no email');\n  return [{ json: { ...base, action: 'test', batch: 0, email, phone, channel, sendTags } }];\n}\nif (body.action === 'campaign-newbatch') {\n  const preview = body.preview === true;\n  const size = parseInt(body.size, 10);\n  if (!preview && !(size >= 1 && size <= cfg.MAX_BATCH_SIZE)) return fail('Choose a size from 1 to ' + cfg.MAX_BATCH_SIZE);\n  return [{ json: { ...base, action: 'newbatch', batch: 0, preview, size: preview ? 0 : size } }];\n}\nif (body.action === 'campaign-email') {\n  if (!cc.EMAIL_SEND_TAG) return fail('This campaign has no email');\n  const early = tooEarly() || tooLate(); if (early) return fail(early);\n  if (state[cc.STATE].email) return fail('The email was already started on ' + state[cc.STATE].email.startedDate);\n  state[cc.STATE].email = { startedAt: new Date().toISOString(), startedDate: today };\n  return [{ json: { ...base, action: 'email', batch: 0 } }];\n}\nconst action = body.action === 'campaign-send' ? 'send' : 'status';\nif (action === 'send') {\n  const early = tooEarly() || tooLate(); if (early) return fail(early);\n  const batch = parseInt(body.batch, 10);\n  if (!(batch >= 1 && batch <= maxBatch)) return fail('Unknown batch');\n  const b = state[cc.STATE].batches;\n  if (b[batch]) return fail('Batch ' + batch + ' was already started');\n  for (const k of Object.keys(cfg.CAMPAIGNS)) {\n    const st = state[cfg.CAMPAIGNS[k].STATE] || { batches: {} };\n    const other = Object.keys(st.batches || {}).find((n) => st.batches[n].startedDate === today);\n    if (other) return fail('Batch ' + other + (k === campaign ? '' : ' of the ' + k + ' campaign') + ' was already started today. Send one batch a day to stay under the SMS limit.');\n  }\n  b[batch] = { startedAt: new Date().toISOString(), startedDate: today };\n  return [{ json: { ...base, action, batch } }];\n}\nreturn [{ json: { ...base, action, batch: 0 } }];"
       },
       "id": "9dc1eda4-9496-419b-a0ca-8d21a64bc0ee",
       "name": "Check",
@@ -243,7 +243,7 @@
         "options": {},
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ tags: [$('Config').first().json.SEND_TAG] }) }}"
+        "jsonBody": "={{ JSON.stringify({ tags: $('Check').first().json.sendTags }) }}"
       },
       "id": "1d4965cf-2cea-4ab2-bb7b-fc03d5883e12",
       "name": "Untag Test",
@@ -300,7 +300,7 @@
         "options": {},
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ tags: [$('Config').first().json.SEND_TAG] }) }}"
+        "jsonBody": "={{ JSON.stringify({ tags: $('Check').first().json.sendTags }) }}"
       },
       "id": "f0cbf1c2-7efc-4be8-b778-18d6fbed4e92",
       "name": "Tag Test",
@@ -323,7 +323,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ ok: true, tested: [$('Check').first().json.email + ' / ' + $('Check').first().json.phone] }) }}",
+        "responseBody": "={{ JSON.stringify({ ok: true, channel: $('Check').first().json.channel, tested: [$('Check').first().json.email + ' / ' + $('Check').first().json.phone] }) }}",
         "options": {}
       },
       "id": "e28c1f31-c8be-441b-b36c-becef8e1fa82",
@@ -387,7 +387,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// One search page per 100 contacts: the batch being started, all batches for the status view, or every contact for a new batch.\nconst cfg = $('Config').first().json;\nconst c = $('Check').first().json;\nconst state = $getWorkflowStaticData('global');\nconst maxBatch = (state.campaign && state.campaign.maxBatch) || cfg.BATCHES;\nconst items = [];\nif (c.action === 'newbatch') {\n  for (let page = 1; page <= 60; page++) items.push({ json: { batch: 0, page } });\n  return items;\n}\nconst batches = c.action === 'send' ? [c.batch] : Array.from({ length: maxBatch }, (_, i) => i + 1);\nfor (const batch of batches) for (let page = 1; page <= 6; page++) items.push({ json: { batch, page } });\nreturn items;"
+        "jsCode": "// One search page per 100 contacts: the batch being started, all batches for the status view, or every contact for a new batch / the email.\n// Status of a campaign with an email also counts the email tags (one small search each; GHL returns the total).\nconst cfg = $('Config').first().json;\nconst c = $('Check').first().json;\nconst cc = cfg.CAMPAIGNS[c.campaign];\nconst state = $getWorkflowStaticData('global');\nconst maxBatch = (state.campaign && state.campaign.maxBatch) || cfg.BATCHES;\nconst items = [];\nif (c.action === 'newbatch' || c.action === 'email') {\n  for (let page = 1; page <= 60; page++) items.push({ json: { batch: 0, page } });\n  return items;\n}\nconst batches = c.action === 'send' ? [c.batch] : Array.from({ length: maxBatch }, (_, i) => i + 1);\nfor (const batch of batches) for (let page = 1; page <= 6; page++) items.push({ json: { batch, page } });\nif (c.action === 'status') for (const tag of [...(cc.EMAIL_TAGS || []), ...(cc.SKIP_TAG ? [cc.SKIP_TAG] : [])]) items.push({ json: { batch: 0, page: 1, limit: 1, tag } });\nreturn items;"
       },
       "id": "97650c39-a3ed-46d7-bbb8-7cedcd8d404a",
       "name": "Pages",
@@ -427,7 +427,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ locationId: $('Config').first().json.LOCATION_ID, page: $json.page, pageLimit: 100, filters: $json.batch ? [{ field: 'tags', operator: 'contains', value: [$('Config').first().json.BATCH_TAG + $json.batch] }] : [] }) }}"
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Config').first().json.LOCATION_ID, page: $json.page, pageLimit: $json.limit || 100, filters: $json.tag ? [{ field: 'tags', operator: 'contains', value: [$json.tag] }] : $json.batch ? [{ field: 'tags', operator: 'contains', value: [$('Config').first().json.BATCH_TAG + $json.batch] }] : [] }) }}"
       },
       "id": "3d05cd38-d830-406e-9f2c-05be6278c1b2",
       "name": "Fetch",
@@ -459,7 +459,7 @@
           "conditions": [
             {
               "id": "b58a325b-e94d-4068-a76c-ef167e58a3e8",
-              "leftValue": "={{ $('Check').first().json.action === 'newbatch' }}",
+              "leftValue": "={{ ['newbatch', 'email'].includes($('Check').first().json.action) }}",
               "rightValue": "",
               "operator": {
                 "type": "boolean",
@@ -483,7 +483,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Sends: the contacts of the batch to tag. Status: counts per batch.\nconst cfg = $('Config').first().json;\nconst c = $('Check').first().json;\nconst pages = $('Pages').all();\nconst by = {};\n$input.all().forEach((it, i) => {\n  const b = pages[i] && pages[i].json.batch;\n  for (const x of (it.json.contacts || [])) { (by[b] = by[b] || new Map()).set(x.id, x); }\n});\nconst state = $getWorkflowStaticData('global');\nstate.campaign = state.campaign || { batches: {} };\nconst maxBatch = state.campaign.maxBatch || cfg.BATCHES;\nif (c.action === 'send') {\n  const list = [...(by[c.batch] || new Map()).values()];\n  state.campaign.batches[c.batch].queued = list.length;\n  return list.map((x) => ({ json: { id: x.id, status: false } }));\n}\nconst has = (x, t) => (x.tags || []).some((g) => String(g).toLowerCase() === t);\nconst batches = [];\nfor (let b = 1; b <= maxBatch; b++) {\n  const list = [...(by[b] || new Map()).values()];\n  const st = state.campaign.batches[b] || null;\n  batches.push({\n    batch: b,\n    total: list.length,\n    texts: cfg.TEXT_TAGS.map((t) => list.filter((x) => has(x, t)).length),\n    started: !!st,\n    startedAt: st ? st.startedAt : '',\n    startedDate: st ? st.startedDate : '',\n    queued: st && st.queued != null ? st.queued : 0,\n    finishedAt: st && st.finishedAt ? st.finishedAt : '',\n    sending: !!(st && !st.finishedAt),\n  });\n}\nreturn [{ json: { status: true, batches, today: new Date().toLocaleDateString('en-CA', { timeZone: cfg.TIMEZONE }), updatedAt: new Date().toISOString() } }];"
+        "jsCode": "// Sends: the contacts of the batch to tag. Status: counts per batch (for the campaign asked for), and the email counts.\nconst cfg = $('Config').first().json;\nconst c = $('Check').first().json;\nconst cc = cfg.CAMPAIGNS[c.campaign];\nconst pages = $('Pages').all();\nconst by = {};\nconst totals = {};\n$input.all().forEach((it, i) => {\n  const p = pages[i] && pages[i].json;\n  if (!p) return;\n  if (p.tag) { totals[p.tag] = it.json.total || (it.json.meta && it.json.meta.total) || 0; return; }\n  for (const x of (it.json.contacts || [])) { (by[p.batch] = by[p.batch] || new Map()).set(x.id, x); }\n});\nconst state = $getWorkflowStaticData('global');\nstate.campaign = state.campaign || { batches: {} };\nconst st = state[c.stateKey] = state[c.stateKey] || { batches: {} };\nconst maxBatch = state.campaign.maxBatch || cfg.BATCHES;\nif (c.action === 'send') {\n  const list = [...(by[c.batch] || new Map()).values()];\n  st.batches[c.batch].queued = list.length;\n  return list.map((x) => ({ json: { id: x.id, status: false } }));\n}\nconst has = (x, t) => (x.tags || []).some((g) => String(g).toLowerCase() === t);\nconst today = new Date().toLocaleDateString('en-CA', { timeZone: cfg.TIMEZONE });\n// one batch a day across campaigns\nlet startedToday = null;\nfor (const k of Object.keys(cfg.CAMPAIGNS)) {\n  const s = state[cfg.CAMPAIGNS[k].STATE] || { batches: {} };\n  const n = Object.keys(s.batches || {}).find((b) => s.batches[b].startedDate === today);\n  if (n) startedToday = { campaign: k, batch: Number(n) };\n}\nconst batches = [];\nfor (let b = 1; b <= maxBatch; b++) {\n  const list = [...(by[b] || new Map()).values()];\n  const bs = st.batches[b] || null;\n  batches.push({\n    batch: b,\n    total: list.length,\n    texts: cc.TEXT_TAGS.map((t) => list.filter((x) => has(x, t)).length),\n    started: !!bs,\n    startedAt: bs ? bs.startedAt : '',\n    startedDate: bs ? bs.startedDate : '',\n    queued: bs && bs.queued != null ? bs.queued : 0,\n    finishedAt: bs && bs.finishedAt ? bs.finishedAt : '',\n    sending: !!(bs && !bs.finishedAt),\n  });\n}\nconst email = cc.EMAIL_SEND_TAG ? {\n  started: !!st.email,\n  startedAt: st.email ? st.email.startedAt : '',\n  queued: st.email ? (st.email.queued || 0) : 0,\n  finishedAt: st.email && st.email.finishedAt ? st.email.finishedAt : '',\n  sending: !!(st.email && !st.email.finishedAt),\n  sent: (cc.EMAIL_TAGS || []).map((t) => totals[t] || 0),\n} : null;\nreturn [{ json: {\n  status: true, campaign: c.campaign, batches, email,\n  textLabels: cc.TEXT_TAGS.length === 1 ? ['Text'] : cc.TEXT_TAGS.map((t, i) => 'Text ' + (i + 1)),\n  enrolled: cc.SKIP_TAG ? (totals[cc.SKIP_TAG] || 0) : null,\n  startDate: cc.START_DATE || '', endDate: cc.END_DATE || '',\n  startedToday, today, updatedAt: new Date().toISOString(),\n} }];"
       },
       "id": "38ff3455-dc45-4ed3-a72d-6562a54a45be",
       "name": "Aggregate",
@@ -571,7 +571,7 @@
         },
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ tags: [$('Config').first().json.SEND_TAG] }) }}"
+        "jsonBody": "={{ JSON.stringify({ tags: [$('Check').first().json.sendTag] }) }}"
       },
       "id": "2ec3bd91-7a05-4068-87fd-2d87167a458d",
       "name": "Tag Send",
@@ -593,7 +593,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// All contacts of the batch are tagged: the GHL workflow now sends the texts.\nconst c = $('Check').first().json;\nconst state = $getWorkflowStaticData('global');\nif (state.campaign && state.campaign.batches[c.batch]) state.campaign.batches[c.batch].finishedAt = new Date().toISOString();\nreturn [{ json: { ok: true, batch: c.batch } }];"
+        "jsCode": "// All contacts are tagged: the GHL workflow now sends the texts (or the email).\nconst c = $('Check').first().json;\nconst state = $getWorkflowStaticData('global');\nconst st = state[c.stateKey];\nif (st && c.action === 'send' && st.batches[c.batch]) st.batches[c.batch].finishedAt = new Date().toISOString();\nreturn [{ json: { ok: true, batch: c.batch } }];"
       },
       "id": "c21298b4-b66e-4c92-8fae-56c1a855f818",
       "name": "Finish",
@@ -606,7 +606,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// New batch: contacts that could be texted (phone, SMS DND not set, not an earlier-campaign enrollee) and are not in a batch yet.\nconst cfg = $('Config').first().json;\nconst c = $('Check').first().json;\nconst seen = new Map();\nfor (const it of $input.all()) for (const x of (it.json.contacts || [])) seen.set(x.id, x);\nconst tags = (x) => (x.tags || []).map((t) => String(t).toLowerCase().trim());\nconst free = [...seen.values()].filter((x) => {\n  if (!String(x.phone || '').trim()) return false;\n  if (x.dnd === true) return false;\n  const sms = x.dndSettings && x.dndSettings.SMS;\n  if (sms && sms.status && sms.status !== 'inactive') return false;\n  const t = tags(x);\n  if (cfg.ENROLLEE_TAGS.some((e) => t.includes(e.toLowerCase()))) return false;\n  if (t.some((g) => g.startsWith(cfg.BATCH_TAG))) return false;\n  return true;\n});\nfree.sort((a, b) => (String(a.dateAdded || '') + a.id).localeCompare(String(b.dateAdded || '') + b.id));\nif (c.preview) return [{ json: { preview: true, available: free.length, max: cfg.MAX_BATCH_SIZE } }];\nconst state = $getWorkflowStaticData('global');\nstate.campaign = state.campaign || { batches: {} };\nconst batch = (state.campaign.maxBatch || cfg.BATCHES) + 1;\nconst list = free.slice(0, Math.min(c.size, cfg.MAX_BATCH_SIZE));\nif (!list.length) return [{ json: { preview: true, available: 0, max: cfg.MAX_BATCH_SIZE } }];\nstate.campaign.maxBatch = batch;\nreturn list.map((x) => ({ json: { id: x.id, tag: cfg.BATCH_TAG + batch, batch, count: list.length, preview: false } }));"
+        "jsCode": "// New batch: contacts that could be texted (phone, SMS DND not set, not an earlier-campaign enrollee) and are not in a batch yet.\n// Email: every contact with an email address (email DND not set, not already joined) gets the campaign's email tag.\nconst cfg = $('Config').first().json;\nconst c = $('Check').first().json;\nconst cc = cfg.CAMPAIGNS[c.campaign];\nconst seen = new Map();\nfor (const it of $input.all()) for (const x of (it.json.contacts || [])) seen.set(x.id, x);\nconst tags = (x) => (x.tags || []).map((t) => String(t).toLowerCase().trim());\nconst blocked = (x, channel) => {\n  if (x.dnd === true) return true;\n  const s = x.dndSettings && x.dndSettings[channel];\n  return !!(s && s.status && s.status !== 'inactive');\n};\nconst state = $getWorkflowStaticData('global');\nstate.campaign = state.campaign || { batches: {} };\nif (c.action === 'email') {\n  const list = [...seen.values()].filter((x) => /^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(String(x.email || '').trim()) && !blocked(x, 'Email') && !tags(x).includes(String(cc.SKIP_TAG || '').toLowerCase()));\n  const st = state[c.stateKey];\n  st.email.queued = list.length;\n  if (!list.length) { st.email.finishedAt = new Date().toISOString(); return [{ json: { preview: true, available: 0, max: 0 } }]; }\n  return list.map((x) => ({ json: { id: x.id, tag: cc.EMAIL_SEND_TAG, batch: 0, count: list.length, email: true, preview: false } }));\n}\nconst free = [...seen.values()].filter((x) => {\n  if (!String(x.phone || '').trim()) return false;\n  if (blocked(x, 'SMS')) return false;\n  const t = tags(x);\n  if (cfg.ENROLLEE_TAGS.some((e) => t.includes(e.toLowerCase()))) return false;\n  if (t.some((g) => g.startsWith(cfg.BATCH_TAG))) return false;\n  return true;\n});\nfree.sort((a, b) => (String(a.dateAdded || '') + a.id).localeCompare(String(b.dateAdded || '') + b.id));\nif (c.preview) return [{ json: { preview: true, available: free.length, max: cfg.MAX_BATCH_SIZE } }];\nconst batch = (state.campaign.maxBatch || cfg.BATCHES) + 1;\nconst list = free.slice(0, Math.min(c.size, cfg.MAX_BATCH_SIZE));\nif (!list.length) return [{ json: { preview: true, available: 0, max: cfg.MAX_BATCH_SIZE } }];\nstate.campaign.maxBatch = batch;\nreturn list.map((x) => ({ json: { id: x.id, tag: cfg.BATCH_TAG + batch, batch, count: list.length, preview: false } }));"
       },
       "id": "b4d66692-9852-4af4-b49c-405150bc588e",
       "name": "Pick New",
@@ -670,7 +670,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ ok: true, created: true, batch: $json.batch, count: $json.count }) }}",
+        "responseBody": "={{ JSON.stringify({ ok: true, created: true, batch: $json.batch, count: $json.count, email: !!$json.email }) }}",
         "options": {}
       },
       "id": "45647f9d-fd2f-4b41-a877-27cdc8209390",
@@ -731,6 +731,20 @@
       "retryOnFail": true,
       "maxTries": 3,
       "waitBetweenTries": 4000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Email: all contacts are tagged; GHL sends the emails.\nconst c = $('Check').first().json;\nif (c.action === 'email') {\n  const state = $getWorkflowStaticData('global');\n  if (state[c.stateKey] && state[c.stateKey].email) state[c.stateKey].email.finishedAt = new Date().toISOString();\n}\nreturn [{ json: { ok: true } }];"
+      },
+      "id": "7e7b4cbd-de31-445c-a3bd-2a9db7158263",
+      "name": "Tagging Done",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3080,
+        460
+      ],
+      "executeOnce": true
     }
   ],
   "connections": {
@@ -1006,6 +1020,17 @@
           },
           {
             "node": "Tag New",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag New": {
+      "main": [
+        [
+          {
+            "node": "Tagging Done",
             "type": "main",
             "index": 0
           }

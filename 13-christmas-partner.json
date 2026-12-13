@@ -1,0 +1,482 @@
+{
+  "name": "13.Craft Mountain – Christmas Partner",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "christmas-partner",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "1be0b5b6-7ea1-4434-b24a-67dd46d6e18f",
+      "name": "Christmas Partner Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        300
+      ],
+      "webhookId": "9d2d8964-e3a5-47bc-9fa6-e97588a9dcca"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CONFIG - Christmas Partner Special (see README.md)\n// ============================================================\nreturn [{ json: {\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  MEMBER_TAG: 'mug-club-member', // a partner who already has this tag is left alone\n  BUYER_TAGS: ['christmas-2026-enrollee'], // the member who paid: stops the Christmas campaign for them; their membership tags are not changed\n  PARTNER_TAGS: ['essentials', 'essentials-partner', 'christmas-2026-enrollee'], // the partner becomes an Essentials member (workflow 4 gives an E number)\n  SOURCE: 'Christmas Partner Special',\n  NEW_MEMBER_URL: 'https://n8n.srv1300653.hstgr.cloud/webhook/new-member', // workflow 4: mug number, perks, member tag\n  FIELD_IDS: { // the Partner fields of the Partner Christmas Checkout form (same fields as workflows 8 and 11)\n    partnerFirstName: 'hI3sepNhpwOxGwyQOhRZ',\n    partnerLastName: 'SNkcXyVNmEgFHUOygCMY',\n    partnerEmail: '3EchTsgaL50DSvuQDoCC',\n    partnerPhone: 'es7Of9Be8D6u2QhzqhMd',\n  },\n}}];"
+      },
+      "id": "289eec9a-a945-4978-b56b-29135068cbfc",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Christmas Partner Webhook').first().json.body.contact_id || $('Christmas Partner Webhook').first().json.body.contactId || $('Christmas Partner Webhook').first().json.body.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "3b26a079-f2d9-4c52-8967-af0594b1bb72",
+      "name": "Get Member",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Get Member').first().json.contact.id }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: $('Config').first().json.BUYER_TAGS }) }}"
+      },
+      "id": "a5162053-ffe2-4ec4-b0c9-ef1958f1ce2e",
+      "name": "Tag Buyer",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        672,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Reads the partner details the member typed on the Partner Christmas Checkout.\nconst cfg = $('Config').first().json;\nconst member = $('Get Member').first().json.contact || {};\nconst cf = {};\nfor (const f of member.customFields || []) cf[f.id] = f.value;\nconst F = cfg.FIELD_IDS;\nconst val = (id) => String(cf[id] || '').trim();\nconst partnerEmail = val(F.partnerEmail).toLowerCase();\nconst memberEmail = String(member.email || '').trim().toLowerCase();\nif (!partnerEmail || !/^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$/.test(partnerEmail)) return [{ json: { skip: 'No valid partner email' } }];\nif (partnerEmail === memberEmail) return [{ json: { skip: \"Partner email is the member's own email\" } }];\nreturn [{ json: {\n  skip: '',\n  memberId: member.id,\n  partnerEmail,\n  partnerFirstName: val(F.partnerFirstName),\n  partnerLastName: val(F.partnerLastName),\n  partnerPhone: val(F.partnerPhone),\n  memberFirstName: member.firstName || '',\n  memberLastName: member.lastName || '',\n  memberEmail,\n  memberPhone: member.phone || '',\n} }];"
+      },
+      "id": "8e8e6dce-2ed5-49a1-91ac-7ded3007d68d",
+      "name": "Read Partner Details",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        896,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "4cd788cf-0f2e-4fbf-a27f-c367d9ba5960",
+              "leftValue": "={{ $json.skip }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "empty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "8ba4761b-ec54-4bd5-bb8e-b4ac718c5fb2",
+      "name": "Has Partner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1120,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://services.leadconnectorhq.com/contacts/search/duplicate?locationId={{ $('Config').first().json.LOCATION_ID }}&email={{ encodeURIComponent($json.partnerEmail) }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "1489e84f-d33d-491b-a27b-f6751d300cb9",
+      "name": "Find Partner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1344,
+        200
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000
+    },
+    {
+      "parameters": {
+        "jsCode": "// Builds the partner as an Essentials member of their own: own contact, essentials tag (so workflow 4 gives an E number), own perks.\n// Their Partner fields point back at the member. A partner who is already a member is left alone.\nconst cfg = $('Config').first().json;\nconst d = $('Read Partner Details').first().json;\nconst existing = $json.contact || null;\nif (existing && (existing.tags || []).includes(cfg.MEMBER_TAG)) {\n  return [{ json: { created: false, reason: 'Partner is already a member', partnerId: existing.id } }];\n}\nconst F = cfg.FIELD_IDS;\nconst cf = (id, v) => (v ? [{ id, field_value: v }] : []);\nconst body = {\n  locationId: cfg.LOCATION_ID,\n  email: d.partnerEmail,\n  firstName: d.partnerFirstName || undefined,\n  lastName: d.partnerLastName || undefined,\n  phone: d.partnerPhone || undefined,\n  source: cfg.SOURCE,\n  tags: [...new Set([...((existing && existing.tags) || []), ...cfg.PARTNER_TAGS])], // keeps the tags the contact already has (upsert would replace them)\n  customFields: [\n    ...cf(F.partnerFirstName, d.memberFirstName),\n    ...cf(F.partnerLastName, d.memberLastName),\n    ...cf(F.partnerEmail, d.memberEmail),\n    ...cf(F.partnerPhone, d.memberPhone),\n  ],\n};\nreturn [{ json: { created: true, body } }];"
+      },
+      "id": "0d34441e-f97d-4d2f-985e-938844546522",
+      "name": "Build Partner Contact",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1568,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "fbd3240e-e5f8-419c-96c3-0e635418e7d2",
+              "leftValue": "={{ $json.created }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "a64b4ef7-a986-4738-a967-770e8dfa25ba",
+      "name": "Create Partner?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1792,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/contacts/upsert",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.body) }}"
+      },
+      "id": "50c9cf9f-c6ad-411b-80ac-237b2f426120",
+      "name": "Save Partner Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2016,
+        100
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.NEW_MEMBER_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contact_id: ($json.contact || {}).id }) }}",
+        "options": {}
+      },
+      "id": "6e6f91bb-7b9a-4778-a910-a3ed624a3ed8",
+      "name": "Number Partner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2240,
+        100
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 4000
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, partner: $('Save Partner Contact').first().json.contact ? $('Save Partner Contact').first().json.contact.id : '', mug: $json.mug || '' }) }}",
+        "options": {}
+      },
+      "id": "c0e1bd73-3959-465a-b492-456ed33b21c1",
+      "name": "Partner Added",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2464,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, skipped: $json.reason || $json.skip || '' }) }}",
+        "options": {}
+      },
+      "id": "6c5dc83d-9a30-44fd-a2f7-d519905c093d",
+      "name": "Nothing To Do",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2016,
+        320
+      ]
+    }
+  ],
+  "connections": {
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get Member",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Member": {
+      "main": [
+        [
+          {
+            "node": "Tag Buyer",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Partner Details": {
+      "main": [
+        [
+          {
+            "node": "Has Partner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Partner": {
+      "main": [
+        [
+          {
+            "node": "Build Partner Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build Partner Contact": {
+      "main": [
+        [
+          {
+            "node": "Create Partner?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Partner Contact": {
+      "main": [
+        [
+          {
+            "node": "Number Partner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Number Partner": {
+      "main": [
+        [
+          {
+            "node": "Partner Added",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Has Partner?": {
+      "main": [
+        [
+          {
+            "node": "Find Partner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing To Do",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create Partner?": {
+      "main": [
+        [
+          {
+            "node": "Save Partner Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Nothing To Do",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Christmas Partner Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Buyer": {
+      "main": [
+        [
+          {
+            "node": "Read Partner Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

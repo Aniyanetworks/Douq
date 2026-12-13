@@ -449,3 +449,24 @@ dialog.intake::backdrop { background: rgba(25, 60, 49, .45); }
 
 .campaign-actions { gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 @media (max-width: 600px) { .campaign-actions button { flex: 1; } }
+.campaign-switch { display: inline-flex; gap: 0; border-radius: 10px; overflow: hidden; }
+.campaign-switch button { border-radius: 0; }
+.campaign-switch button + button { margin-left: -1px; }
+.campaign-head { align-items: flex-start; gap: 16px; margin-bottom: 14px; }
+.campaign-head .muted { margin: 4px 0 0; max-width: 640px; }
+.step-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin: 4px 0 18px; }
+.step-grid.one { grid-template-columns: minmax(0, 560px); }
+.step-card { border: 1px solid var(--line, #e1e4dc); border-radius: 12px; padding: 16px; background: #fff; display: flex; flex-direction: column; gap: 10px; }
+.step-card.started { background: #f4f8f3; }
+.step-title { display: flex; align-items: center; gap: 10px; }
+.step-title h3 { margin: 0; font-size: 16px; flex: 1; }
+.step-num { width: 26px; height: 26px; border-radius: 50%; background: #2d6a4b; color: #fff; font-size: 13px; font-weight: 700; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.step-head { margin: 6px 0 0; align-items: center; }
+.step-head .step-title h3 { flex: none; }
+.test-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.test-fields label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; }
+.test-buttons { display: flex; gap: 8px; flex-wrap: wrap; }
+.test-buttons button { flex: 1; }
+.ok-text { background: #e7f3ea; color: #1f5135; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 0; }
+.bar-row.wide-label { grid-template-columns: 130px 1fr auto; }
+@media (max-width: 760px) { .step-grid, .test-fields { grid-template-columns: 1fr; } .campaign-switch { display: flex; width: 100%; } .campaign-head { flex-direction: column; } }

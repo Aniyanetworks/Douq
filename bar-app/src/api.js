@@ -153,16 +153,24 @@ export const getReminders = async (pin, from, to, { maxAge = 0 } = {}) => {
   return recent(key, maxAge) || shared(key, async () => writeCache(key, need(await call('reminders', pin, { from, to }), 'reminders')));
 };
 
-// Founders text campaign (workflow 12): the batches with their progress, and starting one batch
-export const getCampaign = (pin) => call('campaign-status', pin);
-export const sendCampaignBatch = (pin, batch) => call('campaign-send', pin, { batch });
-// Texts only one test contact (the email and phone given, or the default test contact), so the real texts can be checked before a batch is started
-export const sendCampaignTest = (pin, { email = '', phone = '' } = {}) => call('campaign-test', pin, { email, phone });
-// New batch from contacts that are not in a batch yet: preview = just count them; otherwise create it with `size` contacts
-export const newCampaignBatch = (pin, { size = 0, preview = false } = {}) => call('campaign-newbatch', pin, { size, preview });
+// Text campaigns (workflow 12): 'founders' or 'christmas'. The batches with their progress, and starting one batch
+export const getCampaign = (pin, campaign = 'founders') => call('campaign-status', pin, { campaign });
+export const sendCampaignBatch = (pin, batch, campaign = 'founders') => call('campaign-send', pin, { batch, campaign });
+// Texts (and for Christmas, emails) only one test contact (the email and phone given, or the default test contact), so the real messages can be checked first
+// channel: 'email' | 'text' | 'both'
+export const sendCampaignTest = (pin, { email = '', phone = '', channel = 'both' } = {}, campaign = 'founders') => call('campaign-test', pin, { email, phone, channel, campaign });
+// New batch from contacts that are not in a batch yet: preview = just count them; otherwise create it with `size` contacts (batches are shared by all campaigns)
+export const newCampaignBatch = (pin, { size = 0, preview = false } = {}, campaign = 'founders') => call('campaign-newbatch', pin, { size, preview, campaign });
+// Christmas: emails everyone with an email address (once)
+export const sendCampaignEmail = (pin, campaign = 'christmas') => call('campaign-email', pin, { campaign });
 
 // ---------- demo data ----------
-const demoCampaign = { today: '2026-11-25', batches: [1, 2, 3, 4, 5, 6].map((n) => ({ batch: n, total: n === 6 ? 475 : 480, texts: n === 1 ? [480, 470, 0] : [0, 0, 0], started: false, startedAt: '', startedDate: '', queued: 0, finishedAt: '', sending: false })) };
+const demoBatches = (texts) => [1, 2, 3, 4, 5, 6].map((n) => ({ batch: n, total: n === 6 ? 475 : 480, texts: texts(n), started: false, startedAt: '', startedDate: '', queued: 0, finishedAt: '', sending: false }));
+const demoCampaigns = {
+  founders: { today: '2026-12-15', textLabels: ['Text 1', 'Text 2', 'Text 3'], batches: demoBatches((n) => (n === 1 ? [480, 470, 0] : [0, 0, 0])), email: null, enrolled: null, startDate: '', endDate: '' },
+  christmas: { today: '2026-12-15', textLabels: ['Text'], batches: demoBatches(() => [0]), email: { started: false, startedAt: '', queued: 0, finishedAt: '', sending: false, sent: [0, 0] }, enrolled: 3, startDate: '2026-12-15', endDate: '2026-12-25' },
+};
+const demoCampaign = (c) => demoCampaigns[c === 'christmas' ? 'christmas' : 'founders'];
 let demoPin = '1234'; // the Settings page can change it while the demo runs
 const demoSettings = { ghl: {}, urls: { signupFormUrl: 'https://example.com/join-the-mug-club' }, toast: {} };
 const demoStatus = { d001: 'Delivered', d002: 'Received', d014: 'Ordered' };
@@ -215,18 +223,31 @@ async function demo(action, pin, extra) {
       ].map((m) => ({ ...m, ...demoEdits[m.id], mugStatus: demoStatus[m.id] || '' })),
     };
   }
-  if (action === 'campaign-status') return { status: true, ...demoCampaign, updatedAt: new Date().toISOString() };
-  if (action === 'campaign-test') return { ok: true, tested: [`${extra.email || 'test.user01@mail.com'} / ${extra.phone || '+14375293053'}`] };
+  if (action === 'campaign-status') {
+    const dc = demoCampaign(extra.campaign);
+    const startedToday = Object.entries(demoCampaigns).map(([k, v]) => ({ campaign: k, b: v.batches.find((x) => x.startedDate === v.today) })).find((x) => x.b);
+    return { status: true, campaign: extra.campaign || 'founders', ...dc, startedToday: startedToday ? { campaign: startedToday.campaign, batch: startedToday.b.batch } : null, updatedAt: new Date().toISOString() };
+  }
+  if (action === 'campaign-test') return { ok: true, channel: extra.channel || 'both', tested: [`${extra.email || 'test.user01@mail.com'} / ${extra.phone || '+14375293053'}`] };
   if (action === 'campaign-newbatch') {
     if (extra.preview) return { ok: true, preview: true, available: 37, max: 490 };
-    const n = demoCampaign.batches.length + 1;
-    demoCampaign.batches.push({ batch: n, total: Number(extra.size), texts: [0, 0, 0], started: false, startedAt: '', startedDate: '', queued: 0, finishedAt: '', sending: false });
-    return { ok: true, created: true, batch: n, count: Number(extra.size) };
+    for (const dc of Object.values(demoCampaigns)) {
+      const n = dc.batches.length + 1;
+      dc.batches.push({ batch: n, total: Number(extra.size), texts: dc.textLabels.map(() => 0), started: false, startedAt: '', startedDate: '', queued: 0, finishedAt: '', sending: false });
+    }
+    return { ok: true, created: true, batch: demoCampaigns.founders.batches.length, count: Number(extra.size) };
+  }
+  if (action === 'campaign-email') {
+    const dc = demoCampaign(extra.campaign);
+    if (!dc.email || dc.email.started) throw new Error('The email was already started');
+    Object.assign(dc.email, { started: true, startedAt: new Date().toISOString(), queued: 2210, finishedAt: new Date().toISOString() });
+    return { ok: true, created: true, batch: 0, count: 2210, email: true };
   }
   if (action === 'campaign-send') {
-    const b = demoCampaign.batches.find((x) => x.batch === Number(extra.batch));
+    const dc = demoCampaign(extra.campaign);
+    const b = dc.batches.find((x) => x.batch === Number(extra.batch));
     if (!b || b.started) throw new Error('Batch already started');
-    Object.assign(b, { started: true, startedAt: new Date().toISOString(), startedDate: demoCampaign.today, finishedAt: new Date().toISOString() });
+    Object.assign(b, { started: true, startedAt: new Date().toISOString(), startedDate: dc.today, finishedAt: new Date().toISOString() });
     return { ok: true, queued: true, batch: b.batch };
   }
   if (action === 'reminders') {
