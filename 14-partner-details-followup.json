@@ -1,0 +1,352 @@
+{
+  "name": "14.Craft Mountain – Partner Details Follow-up",
+  "nodes": [
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 10 * * 2"
+            }
+          ]
+        }
+      },
+      "id": "85b2b421-82d8-4f40-a08f-36f9537e5c7b",
+      "name": "Tuesdays 10:00 (Denver)",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        0,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CONFIG - weekly partner-details follow-up (see README.md)\n// ============================================================\nreturn [{ json: {\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  NEEDED_TAG: 'partner-details-needed',     // put this on a member who paid for the partner add-on but whose partner is not registered\n  REMINDER_TAG: 'partner-details-reminder', // the GHL workflow on this tag sends the message (Doug's wording)\n  MEMBER_TAG: 'mug-club-member',            // a partner counts as registered once their own contact has this tag\n  PARTNER_EMAIL_FIELD: '3EchTsgaL50DSvuQDoCC', // on the partner's contact this holds the member's email (set by workflows 11 and 13)\n} }];"
+      },
+      "id": "e16b7553-2df7-4bf9-a9c9-89296a4cdc74",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Both lists, up to 1,000 contacts each\nconst cfg = $('Config').first().json;\nconst out = [];\nfor (const tag of [cfg.NEEDED_TAG, cfg.MEMBER_TAG]) for (let page = 1; page <= 10; page++) out.push({ json: { tag, page } });\nreturn out;"
+      },
+      "id": "76e6c01e-a354-4a88-9433-a96317372f3f",
+      "name": "Search Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        440,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/contacts/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 1000
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Config').first().json.LOCATION_ID, page: $json.page, pageLimit: 100, filters: [{ field: 'tags', operator: 'contains', value: [$json.tag] }] }) }}"
+      },
+      "id": "da2b93c6-7dea-4b7f-a4e5-d87a62b42a7a",
+      "name": "Find Contacts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// One item per member who still needs a partner, or whose partner has now registered.\n// Registered = another contact with the member tag whose Partner Email is this member's email.\nconst cfg = $('Config').first().json;\nconst low = (v) => String(v || '').trim().toLowerCase();\nconst partnerOf = (c) => low(((c.customFields || []).find((f) => f.id === cfg.PARTNER_EMAIL_FIELD) || {}).value);\nconst all = new Map();\nfor (const item of $input.all()) {\n  // a failed search must not look like \"no partner found\": stop instead of sending a wrong reminder\n  if (!Array.isArray(item.json.contacts)) throw new Error('The contact search failed, nothing was sent');\n  for (const c of item.json.contacts) all.set(c.id, c);\n}\nconst people = [...all.values()];\nconst has = (c, t) => (c.tags || []).map(low).includes(low(t));\nreturn people.filter((c) => has(c, cfg.NEEDED_TAG)).map((m) => {\n  const email = low(m.email);\n  const partner = email ? people.find((p) => p.id !== m.id && has(p, cfg.MEMBER_TAG) && partnerOf(p) === email) : null;\n  return { json: { contactId: m.id, name: [m.firstName, m.lastName].filter(Boolean).join(' '), registered: !!partner, partner: partner ? [partner.firstName, partner.lastName].filter(Boolean).join(' ') : '' } };\n});"
+      },
+      "id": "80ab2bf7-bb86-4a0b-8128-869abd159050",
+      "name": "Pick Members",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "6284fa1f-2bdb-40df-b4a3-e5535418f3ba",
+              "leftValue": "={{ $json.registered }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "edaea534-be02-484a-a524-8cf26c335055",
+      "name": "Partner Registered?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Pick Members').item.json.contactId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [ $('Config').first().json.NEEDED_TAG ] }) }}"
+      },
+      "id": "bd4901ed-0cfa-46c2-b22e-b9a90d699806",
+      "name": "Stop Follow-up",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -120
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Pick Members').item.json.contactId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [ $('Config').first().json.REMINDER_TAG ] }) }}"
+      },
+      "id": "fb71ffb4-f2fb-4199-b6ae-41309f5f4f36",
+      "name": "Remove Old Reminder Tag",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        120
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Pick Members').item.json.contactId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [ $('Config').first().json.REMINDER_TAG ] }) }}"
+      },
+      "id": "ebf274f8-e614-4768-ba67-072b66fb9bda",
+      "name": "Tag partner-details-reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        120
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Tuesdays 10:00 (Denver)": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Search Pages",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Pages": {
+      "main": [
+        [
+          {
+            "node": "Find Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Contacts": {
+      "main": [
+        [
+          {
+            "node": "Pick Members",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Members": {
+      "main": [
+        [
+          {
+            "node": "Partner Registered?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partner Registered?": {
+      "main": [
+        [
+          {
+            "node": "Stop Follow-up",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Remove Old Reminder Tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Old Reminder Tag": {
+      "main": [
+        [
+          {
+            "node": "Tag partner-details-reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Denver",
+    "saveManualExecutions": true
+  }
+}

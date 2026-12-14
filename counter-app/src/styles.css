@@ -148,6 +148,7 @@ h2.section-title { display: flex; align-items: center; gap: 10px; }
 .benefit h3 { margin: 8px 0; font-size: 20px; }
 .benefit p { margin: 0; }
 .benefit { display: flex; flex-direction: column; }
+.benefit.wide { grid-column: 1 / -1; }
 .benefit-btn { margin-top: auto; padding: 13px 18px; border-radius: 9px; text-align: center; background: #e3e9e2; color: #5b7164; }
 .benefit-btn.open { background: #4a8a70; color: #fff; }
 .benefit p { margin-bottom: 13px; }

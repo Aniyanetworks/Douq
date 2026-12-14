@@ -91,6 +91,9 @@ export default function MemberDetail({ pin, member, members = [], onAuthError, o
     return { ...u, count: log ? uses.length : null, last: uses[0] ? shortDay(uses[0].businessDay) : '' }; // the log is newest first
   }), [log]);
 
+  // When and at which check the one-time welcome pour was given: the matching perk-log entry
+  const initialRec = member.initialPour && (log || []).find((r) => r.perk === 'Initial Member Pour' && (r.event === 'redeem' || r.event === 'used') && r.businessDay === member.initialPour);
+
   return (
     <>
       <div className="row">
@@ -137,6 +140,19 @@ export default function MemberDetail({ pin, member, members = [], onAuthError, o
       </dialog>
 
       <div className="benefits">
+        {/* One time only, when the member joins. It never resets, unlike the monthly perks. */}
+        <div className="benefit wide">
+          <span className={member.initialPour ? 'used' : 'available'}>{member.initialPour ? '● Used · one time' : '● Available · one time'}</span>
+          <h3>Initial Free Pour</h3>
+          <p>
+            {member.initialPour
+              ? (initialRec ? `Recorded ${dateTime(initialRec.loggedAt)}${initialRec.checkNumber ? ` · check #${initialRec.checkNumber}` : ''}` : `Recorded ${shortDay(member.initialPour)}`)
+              : 'One complimentary welcome pour for new members'}
+          </p>
+          <div className={member.initialPour ? 'benefit-btn' : 'benefit-btn open'} aria-disabled="true">
+            {member.initialPour ? 'Already redeemed' : 'Not redeemed yet'}
+          </div>
+        </div>
         {member.perks.map((p) => {
           // when and at which check this perk was used: the matching perk-log entry
           const rec = p.used && (log || []).find((r) => r.perk === p.label && (r.event === 'redeem' || r.event === 'used') && r.businessDay === p.date);
@@ -165,12 +181,6 @@ export default function MemberDetail({ pin, member, members = [], onAuthError, o
             <div className="benefit-btn open" aria-disabled="true">Available on every visit</div>
           </div>
         ))}
-      </div>
-
-      <div className="row">
-        <span className="label">
-          Initial Member Pour: {member.initialPour ? `received ${shortDay(member.initialPour)}` : 'not yet'}
-        </span>
       </div>
 
       <h2 className="section-title">Mug order pipeline {member.mugStatus && <MugPill status={member.mugStatus} />}</h2>
