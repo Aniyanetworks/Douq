@@ -23,7 +23,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// ============================================================\n// CONFIG - weekly partner-details follow-up (see README.md)\n// ============================================================\nreturn [{ json: {\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  NEEDED_TAG: 'partner-details-needed',     // put this on a member who paid for the partner add-on but whose partner is not registered\n  REMINDER_TAG: 'partner-details-reminder', // the GHL workflow on this tag sends the message (Doug's wording)\n  MEMBER_TAG: 'mug-club-member',            // a partner counts as registered once their own contact has this tag\n  PARTNER_EMAIL_FIELD: '3EchTsgaL50DSvuQDoCC', // on the partner's contact this holds the member's email (set by workflows 11 and 13)\n} }];"
+        "jsCode": "// ============================================================\n// CONFIG - weekly partner-details follow-up (see README.md)\n// ============================================================\nreturn [{ json: {\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  NEEDED_TAG: 'partner-details-needed',     // put this on a member who paid for the partner add-on but whose partner is not registered\n  REMINDER_TAG: 'partner-details-reminder', // the GHL workflow on this tag sends the message (Doug's wording)\n  MEMBER_TAG: 'mug-club-member',            // a partner counts as registered once their own contact has this tag\n  PARTNER_EMAIL_FIELD: '3EchTsgaL50DSvuQDoCC', // on the partner's contact this holds the member's email (set by workflows 11 and 13)\n  MAX_REMINDERS: 4,                         // then no more emails; staff are told instead\n  COUNT_TAG: 'partner-reminded-',           // partner-reminded-1 ... -4: how many were sent\n  NO_REPLY_TAG: 'partner-details-no-reply', // put on the member after the last reminder\n} }];"
       },
       "id": "e16b7553-2df7-4bf9-a9c9-89296a4cdc74",
       "name": "Config",
@@ -95,7 +95,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// One item per member who still needs a partner, or whose partner has now registered.\n// Registered = another contact with the member tag whose Partner Email is this member's email.\nconst cfg = $('Config').first().json;\nconst low = (v) => String(v || '').trim().toLowerCase();\nconst partnerOf = (c) => low(((c.customFields || []).find((f) => f.id === cfg.PARTNER_EMAIL_FIELD) || {}).value);\nconst all = new Map();\nfor (const item of $input.all()) {\n  // a failed search must not look like \"no partner found\": stop instead of sending a wrong reminder\n  if (!Array.isArray(item.json.contacts)) throw new Error('The contact search failed, nothing was sent');\n  for (const c of item.json.contacts) all.set(c.id, c);\n}\nconst people = [...all.values()];\nconst has = (c, t) => (c.tags || []).map(low).includes(low(t));\nreturn people.filter((c) => has(c, cfg.NEEDED_TAG)).map((m) => {\n  const email = low(m.email);\n  const partner = email ? people.find((p) => p.id !== m.id && has(p, cfg.MEMBER_TAG) && partnerOf(p) === email) : null;\n  return { json: { contactId: m.id, name: [m.firstName, m.lastName].filter(Boolean).join(' '), registered: !!partner, partner: partner ? [partner.firstName, partner.lastName].filter(Boolean).join(' ') : '' } };\n});"
+        "jsCode": "// One item per member who still needs a partner, or whose partner has now registered.\n// Registered = another contact with the member tag whose Partner Email is this member's email.\nconst cfg = $('Config').first().json;\nconst low = (v) => String(v || '').trim().toLowerCase();\nconst partnerOf = (c) => low(((c.customFields || []).find((f) => f.id === cfg.PARTNER_EMAIL_FIELD) || {}).value);\nconst all = new Map();\nfor (const item of $input.all()) {\n  // a failed search must not look like \"no partner found\": stop instead of sending a wrong reminder\n  if (!Array.isArray(item.json.contacts)) throw new Error('The contact search failed, nothing was sent');\n  for (const c of item.json.contacts) all.set(c.id, c);\n}\nconst people = [...all.values()];\nconst has = (c, t) => (c.tags || []).map(low).includes(low(t));\nreturn people.filter((c) => has(c, cfg.NEEDED_TAG) && !has(c, cfg.NO_REPLY_TAG)).map((m) => {\n  let sent = 0;\n  while (sent < cfg.MAX_REMINDERS && has(m, cfg.COUNT_TAG + (sent + 1))) sent++;\n  const email = low(m.email);\n  const partner = email ? people.find((p) => p.id !== m.id && has(p, cfg.MEMBER_TAG) && partnerOf(p) === email) : null;\n  return { json: { contactId: m.id, limitReached: sent >= cfg.MAX_REMINDERS, countTag: cfg.COUNT_TAG + (sent + 1), name: [m.firstName, m.lastName].filter(Boolean).join(' '), registered: !!partner, partner: partner ? [partner.firstName, partner.lastName].filter(Boolean).join(' ') : '' } };\n});"
       },
       "id": "80ab2bf7-bb86-4a0b-8128-869abd159050",
       "name": "Pick Members",
@@ -208,8 +208,8 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1320,
-        120
+        1540,
+        200
       ],
       "credentials": {
         "httpBearerAuth": {
@@ -240,15 +240,88 @@
         "options": {},
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ tags: [ $('Config').first().json.REMINDER_TAG ] }) }}"
+        "jsonBody": "={{ JSON.stringify({ tags: [ $('Config').first().json.REMINDER_TAG, $('Pick Members').item.json.countTag ] }) }}"
       },
       "id": "ebf274f8-e614-4768-ba67-072b66fb9bda",
       "name": "Tag partner-details-reminder",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1540,
+        1760,
+        200
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f7f9c386-6152-4357-ba91-952f36e75648",
+              "leftValue": "={{ $json.limitReached }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "16a20584-ce17-4d15-ad4b-e9faa6c263b1",
+      "name": "Limit Reached?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1320,
         120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Pick Members').item.json.contactId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [ $('Config').first().json.NO_REPLY_TAG ] }) }}"
+      },
+      "id": "9f505eba-f644-4198-ab7d-13c5283ea71a",
+      "name": "Tag No Reply",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        0
       ],
       "credentials": {
         "httpBearerAuth": {
@@ -325,7 +398,7 @@
         ],
         [
           {
-            "node": "Remove Old Reminder Tag",
+            "node": "Limit Reached?",
             "type": "main",
             "index": 0
           }
@@ -337,6 +410,24 @@
         [
           {
             "node": "Tag partner-details-reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit Reached?": {
+      "main": [
+        [
+          {
+            "node": "Tag No Reply",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Remove Old Reminder Tag",
             "type": "main",
             "index": 0
           }

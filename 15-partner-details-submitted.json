@@ -1,0 +1,595 @@
+{
+  "name": "15.Craft Mountain – Partner Details Submitted",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "partner-details",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "26950d61-8c00-470d-a2e8-3d55a4da5fa7",
+      "name": "Partner Details Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        0
+      ],
+      "webhookId": "5364ce11-bccb-4a2c-97ec-1a3c22e09321"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CONFIG - partner details form submitted (see README.md)\n// ============================================================\nreturn [{ json: {\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  NEEDED_TAG: 'partner-details-needed',     // only a member with this tag (paid for a partner, details missing) can add one\n  REMINDER_TAG: 'partner-details-reminder',\n  REVIEW_TAG: 'partner-details-review',     // put on the partner when staff must look at it\n  MEMBER_TAG: 'mug-club-member',\n  PARTNER_TAG: 'founding-partner',\n  TIER_TAGS: ['vip', 'insider', 'essentials', 'founder', 'pre founder'], // the partner gets the same tier as the member\n  NEW_MEMBER_URL: 'https://n8n.srv1300653.hstgr.cloud/webhook/new-member', // workflow 4: mug number, perks, member tag\n  FIELD_IDS: {\n    partnerFirstName: 'hI3sepNhpwOxGwyQOhRZ',\n    partnerLastName: 'SNkcXyVNmEgFHUOygCMY',\n    partnerEmail: '3EchTsgaL50DSvuQDoCC', // on the form: \"Email of the member who added you\"\n    partnerPhone: 'es7Of9Be8D6u2QhzqhMd',\n  },\n} }];"
+      },
+      "id": "02fe1f91-3756-4a86-a89f-97e00f3c67fd",
+      "name": "Config",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Partner Details Webhook').first().json.body.contact_id || $('Partner Details Webhook').first().json.body.contactId || $('Partner Details Webhook').first().json.body.id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "6078f2df-7310-495f-900f-4ae2b849a9e6",
+      "name": "Get Partner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        440,
+        0
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/contacts/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Config').first().json.LOCATION_ID, page: 1, pageLimit: 100, filters: [{ field: 'tags', operator: 'contains', value: [$('Config').first().json.NEEDED_TAG] }] }) }}"
+      },
+      "id": "0924c857-9df6-4f52-9ae1-4f9c2e628033",
+      "name": "Find Waiting Members",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        0
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Finds the member who paid for this partner. The form is public, so only a member tagged partner-details-needed counts.\nconst cfg = $('Config').first().json;\nconst low = (v) => String(v || '').trim().toLowerCase();\nconst partner = $('Get Partner').first().json.contact;\nif (!partner || !partner.id) throw new Error('Partner contact not found');\nconst F = cfg.FIELD_IDS;\nconst typed = low(((partner.customFields || []).find((f) => f.id === F.partnerEmail) || {}).value);\nconst tagsOf = (c) => (c.tags || []).map(low);\nconst found = [];\nfor (const item of $input.all()) {\n  if (!Array.isArray(item.json.contacts)) throw new Error('The member search failed, nothing was changed');\n  found.push(...item.json.contacts);\n}\nconst review = (reason) => [{ json: { ok: false, reason, partnerId: partner.id } }];\nif (!typed) return review('No member email on the form');\nif (low(partner.email) === typed) return review('The partner used the same email as the member');\nconst member = found.find((c) => c.id !== partner.id && low(c.email) === typed && tagsOf(c).includes(cfg.NEEDED_TAG));\nif (!member) return review('No member with that email is waiting for a partner');\nif (tagsOf(partner).includes(cfg.MEMBER_TAG)) return review('This person is already a Mug Club member');\nconst tier = cfg.TIER_TAGS.find((t) => tagsOf(member).includes(t));\nif (!tagsOf(member).includes(cfg.MEMBER_TAG) || !tier) return review('The member who paid is not set up as a member yet');\nconst cf = (o) => Object.entries(o).filter(([, v]) => v).map(([k, v]) => ({ id: F[k], field_value: v }));\nreturn [{ json: {\n  ok: true, reason: '', partnerId: partner.id, memberId: member.id,\n  partnerTags: [cfg.PARTNER_TAG, tier],\n  partnerFields: cf({ partnerFirstName: member.firstName, partnerLastName: member.lastName, partnerEmail: typed, partnerPhone: member.phone }),\n  memberFields: cf({ partnerFirstName: partner.firstName, partnerLastName: partner.lastName, partnerEmail: low(partner.email), partnerPhone: partner.phone }),\n} }];"
+      },
+      "id": "d2881949-0685-4c8a-8d91-6e1098ab5aef",
+      "name": "Match Member",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "aca69169-0d38-493c-8a7e-bd8eae971e81",
+              "leftValue": "={{ $json.ok }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d7934035-9d79-4eea-abcb-b58620d0104f",
+      "name": "Matched?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1100,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Match Member').first().json.partnerId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ customFields: $('Match Member').first().json.partnerFields }) }}"
+      },
+      "id": "336982e9-d9b4-422c-a8ba-909f794bc1de",
+      "name": "Link Partner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        -120
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Match Member').first().json.partnerId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: $('Match Member').first().json.partnerTags }) }}"
+      },
+      "id": "c6bd4ae3-fcfb-45f4-a7fe-1674f73e8628",
+      "name": "Tag Partner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        -120
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $('Config').first().json.NEW_MEMBER_URL }}",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ contact_id: $('Match Member').first().json.partnerId }) }}",
+        "options": {}
+      },
+      "id": "adddbe8a-8b27-4b22-a261-99c0b51c0453",
+      "name": "Number Partner",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Match Member').first().json.memberId }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ customFields: $('Match Member').first().json.memberFields }) }}"
+      },
+      "id": "df560e50-5179-4363-9c54-6c80f53bd2ac",
+      "name": "Save On Member",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        -120
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Match Member').first().json.memberId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [$('Config').first().json.NEEDED_TAG, $('Config').first().json.REMINDER_TAG] }) }}"
+      },
+      "id": "cc6e756e-77fc-4ded-b15d-23f42f411be5",
+      "name": "Stop Reminders",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        -120
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, mug: $('Number Partner').first().json.mug || '' }) }}",
+        "options": {}
+      },
+      "id": "765f4e78-1859-436d-b4c9-3665f4fc3b76",
+      "name": "Partner Added",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2420,
+        -120
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Match Member').first().json.partnerId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [$('Config').first().json.REVIEW_TAG] }) }}"
+      },
+      "id": "6f096de1-6bc7-4667-b64e-49684a1a38ea",
+      "name": "Tag For Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1320,
+        120
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Match Member').first().json.partnerId }}/notes",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ body: 'Partner details form needs a check: ' + $('Match Member').first().json.reason }) }}"
+      },
+      "id": "1571209f-410e-4551-9f99-f7503f0a00e1",
+      "name": "Note The Reason",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1540,
+        120
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, reason: $('Match Member').first().json.reason }) }}",
+        "options": {}
+      },
+      "id": "5df60ef8-c3df-46a4-bf47-e44549662e6d",
+      "name": "Needs Review",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1760,
+        120
+      ]
+    }
+  ],
+  "connections": {
+    "Partner Details Webhook": {
+      "main": [
+        [
+          {
+            "node": "Config",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Config": {
+      "main": [
+        [
+          {
+            "node": "Get Partner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get Partner": {
+      "main": [
+        [
+          {
+            "node": "Find Waiting Members",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Waiting Members": {
+      "main": [
+        [
+          {
+            "node": "Match Member",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Match Member": {
+      "main": [
+        [
+          {
+            "node": "Matched?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Matched?": {
+      "main": [
+        [
+          {
+            "node": "Link Partner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tag For Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Link Partner": {
+      "main": [
+        [
+          {
+            "node": "Tag Partner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Partner": {
+      "main": [
+        [
+          {
+            "node": "Number Partner",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Number Partner": {
+      "main": [
+        [
+          {
+            "node": "Save On Member",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save On Member": {
+      "main": [
+        [
+          {
+            "node": "Stop Reminders",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Stop Reminders": {
+      "main": [
+        [
+          {
+            "node": "Partner Added",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag For Review": {
+      "main": [
+        [
+          {
+            "node": "Note The Reason",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Note The Reason": {
+      "main": [
+        [
+          {
+            "node": "Needs Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "timezone": "America/Denver"
+  }
+}
