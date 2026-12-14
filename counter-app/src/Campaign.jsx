@@ -10,7 +10,7 @@ const CAMPAIGNS = {
   christmas: {
     label: 'Christmas Special',
     title: 'Christmas Special campaign',
-    workflow: 'Christmas Special Text Blast',
+    workflow: 'Christmas 3 - Campaign',
     intro: 'Members get the $7.99 partner offer; everyone else gets Essentials for $15.99. Test first, email everyone once, then start one text batch a day (the account sends at most 500 texts a day). People who already joined are skipped.',
     testNote: 'Sends the Christmas email, text or both to one contact only.',
   },

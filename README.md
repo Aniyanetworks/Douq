@@ -137,16 +137,16 @@ The Founders Essential Text Blast (GHL) is sent in 6 batches of about 480 contac
 
 ## Christmas Special 2026 (workflows 12 and 13 + counter app)
 Runs December 15-25. Members get the $7.99/month partner offer (`/christmas-partner`), everyone else Essentials for $15.99/month (`/christmas`). People tagged `christmas-2026-enrollee` (already joined) are skipped.
-- **Texts:** GHL workflow "Christmas Special Text Blast" (tag `christmas-send`), sent in the same batches as the Founders campaign.
-- **Email 1:** GHL workflow "Christmas Special Email" (tag `christmas-email-send`, added by "Email everyone" in the Campaign tab). It adds `christmas-email-1-sent`.
-- **Email 2:** GHL workflow "Christmas Special Email 2 - Last Chance" starts on `christmas-email-1-sent`, waits until Dec 23 10:00, skips anyone who has joined since, then adds `christmas-email-2-sent`.
-- **Essentials checkout:** GHL workflow "Christmas Essentials Signup" tags the buyer and calls workflow 4.
-- **Partner checkout (workflow 13):** GHL workflow "Christmas Partner Signup - add partner (n8n)" posts the member's contact id to the `christmas-partner` webhook. Workflow 13 creates the partner as an Essentials member with their own number.
+- **Texts:** GHL workflow "Christmas 3 - Text (you start a text batch)" (tag `christmas-send`), sent in the same batches as the Founders campaign.
+- **Email 1:** GHL workflow "Christmas 4 - First email (you press Email everyone)" (tag `christmas-email-send`, added by "Email everyone" in the Campaign tab). It adds `christmas-email-1-sent`.
+- **Email 2:** GHL workflow "Christmas 5 - Last chance email Dec 23 (after the first email is sent)" starts on `christmas-email-1-sent`, waits until Dec 23 10:00, skips anyone who has joined since, then adds `christmas-email-2-sent`.
+- **Essentials checkout:** GHL workflow "Christmas 1 - Essentials purchase $15.99 (someone buys Essentials)" tags the buyer and calls workflow 4.
+- **Partner checkout (workflow 13):** GHL workflow "Christmas 2 - Partner purchase $7.99 (a member buys the partner add-on)" posts the member's contact id to the `christmas-partner` webhook. Workflow 13 creates the partner as an Essentials member with their own number.
 
 ## Partner details follow-up (workflows 14 and 15)
 For members who paid for the partner add-on but whose partner was never registered.
 - **Who:** only members tagged `partner-details-needed` (smart list "Partner Details Needed"). The tag is added by hand.
-- **Workflow 14, Tuesdays 10:00 Denver:** adds `partner-details-reminder` to each of them, which starts the GHL email "Partner Details Reminder - Email (draft)". It stops when the partner is registered, or after 4 reminders (`MAX_REMINDERS`); then the member gets `partner-details-no-reply`.
+- **Workflow 14, Tuesdays 10:00 Denver:** adds `partner-details-reminder` to each of them, which starts the GHL email "Partner Details Reminder - Email (draft)". It stops when the partner is registered, or after 4 reminders (`MAX_REMINDERS`); then the member gets `partner-details-no-reply`. Reminders are held while `REMINDERS_ON` is `false` (the current setting); registered partners are still cleaned up.
 - **Form:** "Craft Mountain Mug Club - Partner Details (add-on paid)". The GHL workflow "Partner Details Submitted - add partner (n8n)" posts the partner's contact id to the `partner-details` webhook of workflow 15.
 - **Workflow 15:** finds the member by the email typed on the form, gives the partner the same tier, calls workflow 4 (own mug number and perks) and stops the reminders. The form is public, so a member without `partner-details-needed` never matches. Anything unclear is tagged `partner-details-review` with a note, and no membership is created.
 - **Alerts:** GHL workflow "Partner Alert to Doug (internal)" emails Doug when a contact gets `partner-details-no-reply` or `partner-details-review`.
