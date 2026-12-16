@@ -164,6 +164,11 @@ export const newCampaignBatch = (pin, { size = 0, preview = false } = {}, campai
 // Christmas: emails everyone with an email address (once)
 export const sendCampaignEmail = (pin, campaign = 'christmas') => call('campaign-email', pin, { campaign });
 
+// Partner details reminders (workflow 16): members tagged partner-details-needed, and the reminder email (GHL "Partner Details Reminder - Email")
+export const getPartnerReminders = async (pin) => need(await call('campaign-status', pin, { campaign: 'partner' }), 'members');
+export const sendPartnerReminders = (pin, contactIds) => call('campaign-send', pin, { campaign: 'partner', contactIds });
+export const sendPartnerReminderTest = (pin, { email = '', phone = '' } = {}) => call('campaign-test', pin, { campaign: 'partner', email, phone });
+
 // ---------- demo data ----------
 const demoBatches = (texts) => [1, 2, 3, 4, 5, 6].map((n) => ({ batch: n, total: n === 6 ? 475 : 480, texts: texts(n), started: false, startedAt: '', startedDate: '', queued: 0, finishedAt: '', sending: false }));
 const demoCampaigns = {
@@ -171,6 +176,12 @@ const demoCampaigns = {
   christmas: { today: '2026-12-15', textLabels: ['Text'], batches: demoBatches(() => [0]), email: { started: false, startedAt: '', queued: 0, finishedAt: '', sending: false, sent: [0, 0] }, enrolled: 3, startDate: '2026-12-15', endDate: '2026-12-25' },
 };
 const demoCampaign = (c) => demoCampaigns[c === 'christmas' ? 'christmas' : 'founders'];
+const demoPartners = [
+  { contactId: 'p1', name: 'Jane Smith', hasEmail: true, sent: 0, registered: false, partner: '', status: 'due' },
+  { contactId: 'p2', name: 'Carlos Rivera', hasEmail: true, sent: 2, registered: false, partner: '', status: 'due' },
+  { contactId: 'p3', name: 'Doug Reed', hasEmail: true, sent: 1, registered: true, partner: 'Pat Reed', status: 'registered' },
+  { contactId: 'p4', name: 'Sam Lee', hasEmail: false, sent: 0, registered: false, partner: '', status: 'no-email' },
+];
 let demoPin = '1234'; // the Settings page can change it while the demo runs
 const demoSettings = { ghl: {}, urls: { signupFormUrl: 'https://example.com/join-the-mug-club' }, toast: {} };
 const demoStatus = { d001: 'Delivered', d002: 'Received', d014: 'Ordered' };
@@ -222,6 +233,15 @@ async function demo(action, pin, extra) {
         { id: 'd037', mug: '037', name: 'Doug Reed', phone: '+13035550137', email: 'doug@example.com', perks: perks(['four_pack']), initialPour: '2026-08-15' },
       ].map((m) => ({ ...m, ...demoEdits[m.id], mugStatus: demoStatus[m.id] || '' })),
     };
+  }
+  if (extra.campaign === 'partner') {
+    if (action === 'campaign-status') return { ok: true, campaign: 'partner', max: 4, members: demoPartners.map((m) => ({ ...m })), updatedAt: new Date().toISOString() };
+    if (action === 'campaign-test') return { ok: true, tested: [extra.email || 'test.user01@mail.com'] };
+    if (action === 'campaign-send') {
+      const due = demoPartners.filter((m) => (extra.contactIds || []).includes(m.contactId) && m.status === 'due');
+      for (const m of due) { m.sent += 1; if (m.sent >= 4) m.status = 'limit'; }
+      return { ok: true, count: due.length, sent: due.map((m) => m.name), skipped: (extra.contactIds || []).length - due.length };
+    }
   }
   if (action === 'campaign-status') {
     const dc = demoCampaign(extra.campaign);

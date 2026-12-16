@@ -200,7 +200,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Builds the partner as an Essentials member of their own: own contact, essentials tag (so workflow 4 gives an E number), own perks.\n// Their Partner fields point back at the member. A partner who is already a member is left alone.\nconst cfg = $('Config').first().json;\nconst d = $('Read Partner Details').first().json;\nconst existing = $json.contact || null;\nif (existing && (existing.tags || []).includes(cfg.MEMBER_TAG)) {\n  return [{ json: { created: false, reason: 'Partner is already a member', partnerId: existing.id } }];\n}\nconst F = cfg.FIELD_IDS;\nconst cf = (id, v) => (v ? [{ id, field_value: v }] : []);\nconst body = {\n  locationId: cfg.LOCATION_ID,\n  email: d.partnerEmail,\n  firstName: d.partnerFirstName || undefined,\n  lastName: d.partnerLastName || undefined,\n  phone: d.partnerPhone || undefined,\n  source: cfg.SOURCE,\n  tags: [...new Set([...((existing && existing.tags) || []), ...cfg.PARTNER_TAGS])], // keeps the tags the contact already has (upsert would replace them)\n  customFields: [\n    ...cf(F.partnerFirstName, d.memberFirstName),\n    ...cf(F.partnerLastName, d.memberLastName),\n    ...cf(F.partnerEmail, d.memberEmail),\n    ...cf(F.partnerPhone, d.memberPhone),\n  ],\n};\nreturn [{ json: { created: true, body } }];"
+        "jsCode": "// Builds the partner as an Essentials member of their own: own contact, essentials tag (so workflow 4 gives an E number), own perks.\n// Their Partner fields point back at the member. A partner who is already a member is left alone.\nconst cfg = $('Config').first().json;\nconst d = $('Read Partner Details').first().json;\nconst existing = $json.contact || null;\nif (existing && (existing.tags || []).includes(cfg.MEMBER_TAG)) {\n  return [{ json: { created: false, reason: 'Partner is already a member', partnerId: existing.id } }];\n}\nconst F = cfg.FIELD_IDS;\n// Couples often share one phone. GHL's upsert matches on phone too, so a shared phone would update the MEMBER's contact. Leave it off then.\nconst digits = (p) => String(p || '').replace(/\\D/g, '').slice(-10);\nconst sharedPhone = d.partnerPhone && digits(d.partnerPhone) === digits(d.memberPhone || ($('Get Member').first().json.contact || {}).phone);\nconst cf = (id, v) => (v ? [{ id, field_value: v }] : []);\nconst body = {\n  locationId: cfg.LOCATION_ID,\n  email: d.partnerEmail,\n  firstName: d.partnerFirstName || undefined,\n  lastName: d.partnerLastName || undefined,\n  phone: (!sharedPhone && d.partnerPhone) || undefined,\n  source: cfg.SOURCE,\n  tags: [...new Set([...((existing && existing.tags) || []), ...cfg.PARTNER_TAGS])], // keeps the tags the contact already has (upsert would replace them)\n  customFields: [\n    ...cf(F.partnerFirstName, d.memberFirstName),\n    ...cf(F.partnerLastName, d.memberLastName),\n    ...cf(F.partnerEmail, d.memberEmail),\n    ...cf(F.partnerPhone, d.memberPhone),\n  ],\n};\nreturn [{ json: { created: true, body } }];"
       },
       "id": "0d34441e-f97d-4d2f-985e-938844546522",
       "name": "Build Partner Contact",
@@ -301,7 +301,7 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        2240,
+        2676,
         100
       ],
       "retryOnFail": true,
@@ -311,7 +311,7 @@
     {
       "parameters": {
         "respondWith": "json",
-        "responseBody": "={{ JSON.stringify({ ok: true, partner: $('Save Partner Contact').first().json.contact ? $('Save Partner Contact').first().json.contact.id : '', mug: $json.mug || '' }) }}",
+        "responseBody": "={{ JSON.stringify({ ok: true, partner: $('Save Partner Contact').first().json.contact ? $('Save Partner Contact').first().json.contact.id : '', mug: $('Number Partner').first().json.mug || '', phoneDropped: $('Check Saved Partner').first().json.phoneDropped }) }}",
         "options": {}
       },
       "id": "c0e1bd73-3959-465a-b492-456ed33b21c1",
@@ -319,7 +319,7 @@
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        2464,
+        3336,
         100
       ]
     },
@@ -337,6 +337,165 @@
         2016,
         320
       ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Safety: never number or tag the member as their own partner.\nconst saved = $json.contact || {};\nconst memberId = $('Read Partner Details').first().json.memberId;\n// GHL silently drops a phone that already belongs to another contact. Flag that so someone can sort it out by hand.\n// (A phone left off on purpose because the couple share it is not flagged.)\nconst digits = (p) => String(p || '').replace(/\\D/g, '').slice(-10);\nconst sent = (($('Build Partner Contact').first().json.body) || {}).phone;\nconst phoneDropped = !!sent && digits(saved.phone) !== digits(sent);\nreturn [{ json: { ...$json, sameAsMember: !saved.id || saved.id === memberId, phoneDropped } }];"
+      },
+      "id": "65eeb72e-dc6d-421b-b21b-672a41556921",
+      "name": "Check Saved Partner",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2236,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "b5850344-b0fe-431f-a783-883420685bcb",
+              "leftValue": "={{ $json.sameAsMember }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d2b731a5-102c-4f2d-bd79-075d7b99cf7d",
+      "name": "Partner Is Separate?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2456,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Read Partner Details').first().json.memberId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: ['christmas-partner-review'] }) }}"
+      },
+      "id": "4b75d1e6-7157-4d53-83d0-0485a202c160",
+      "name": "Flag For Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2676,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f4e177e5-72f3-4e04-ac7a-5239fd103079",
+              "leftValue": "={{ $('Check Saved Partner').first().json.phoneDropped }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "false",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "d0899068-f7e5-4cca-9cbc-edb33ecafb9b",
+      "name": "Phone Saved?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        2896,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Read Partner Details').first().json.memberId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: ['christmas-partner-review'] }) }}"
+      },
+      "id": "e7e2dc00-9775-41b4-9d67-a0d48091076a",
+      "name": "Flag Phone For Review",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        3116,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
     }
   ],
   "connections": {
@@ -399,7 +558,7 @@
       "main": [
         [
           {
-            "node": "Number Partner",
+            "node": "Check Saved Partner",
             "type": "main",
             "index": 0
           }
@@ -410,7 +569,7 @@
       "main": [
         [
           {
-            "node": "Partner Added",
+            "node": "Phone Saved?",
             "type": "main",
             "index": 0
           }
@@ -469,6 +628,75 @@
         [
           {
             "node": "Read Partner Details",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Saved Partner": {
+      "main": [
+        [
+          {
+            "node": "Partner Is Separate?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Partner Is Separate?": {
+      "main": [
+        [
+          {
+            "node": "Number Partner",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag For Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flag For Review": {
+      "main": [
+        [
+          {
+            "node": "Nothing To Do",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Phone Saved?": {
+      "main": [
+        [
+          {
+            "node": "Partner Added",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Flag Phone For Review",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Flag Phone For Review": {
+      "main": [
+        [
+          {
+            "node": "Partner Added",
             "type": "main",
             "index": 0
           }

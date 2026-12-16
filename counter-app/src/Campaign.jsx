@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCampaign, sendCampaignBatch, sendCampaignTest, newCampaignBatch, sendCampaignEmail, AuthError } from '../../bar-app/src/api.js';
 import { dateTime } from '../../bar-app/src/format.js';
+import PartnerReminders from './PartnerReminders.jsx';
 
 const POLL_MS = 15_000;
 const DEFAULT_TEST = { email: 'test.user01@mail.com', phone: '+1 437-529-3053' };
@@ -20,6 +21,11 @@ const CAMPAIGNS = {
     workflow: 'Founders Essential Text Blast',
     intro: 'Starting a batch queues its texts in GHL (Founders Essential Text Blast). Start one batch a day; the account sends at most 500 texts a day.',
     testNote: 'Starts the same texts for one test contact only.',
+  },
+  partner: {
+    label: 'Partner details',
+    title: 'Partner details reminders',
+    intro: 'Members who paid for the partner add-on but never sent their partner\'s details. Sending a reminder emails them the partner details form (GHL "Partner Details Reminder - Email"). Nothing is sent automatically.',
   },
 };
 
@@ -54,9 +60,11 @@ export default function Campaign({ pin, onAuthError }) {
   const [startError, setStartError] = useState('');
   const [emailBusy, setEmailBusy] = useState(false);
   const [emailError, setEmailError] = useState('');
+  const [partnerReload, setPartnerReload] = useState(0); // the header's Refresh button reloads the partner list
 
   const load = useCallback(async () => {
     const asked = campaign;
+    if (asked === 'partner') return; // the partner list loads itself (PartnerReminders)
     setLoading(true);
     try {
       const res = await getCampaign(pin, asked);
@@ -226,15 +234,17 @@ export default function Campaign({ pin, onAuthError }) {
               <button key={key} role="tab" aria-selected={campaign === key} className={campaign === key ? '' : 'secondary'} onClick={() => setCampaign(key)}>{c.label}</button>
             ))}
           </div>
-          <button className="secondary" onClick={load} disabled={loading}>{loading ? <>Loading…<span className="spinner" /></> : 'Refresh'}</button>
+          <button className="secondary" onClick={campaign === 'partner' ? () => setPartnerReload((n) => n + 1) : load} disabled={campaign !== 'partner' && loading}>{campaign !== 'partner' && loading ? <>Loading…<span className="spinner" /></> : 'Refresh'}</button>
         </div>
       </div>
 
-      {error && <p className="error">{error}</p>}
-      {notice && <div className="notice">{notice}</div>}
-      {!data && !error && <p className="muted">Loading…<span className="spinner" /></p>}
+      {campaign === 'partner' && <PartnerReminders key="partner" pin={pin} onAuthError={onAuthError} reload={partnerReload} />}
 
-      {data && (
+      {campaign !== 'partner' && error && <p className="error">{error}</p>}
+      {campaign !== 'partner' && notice && <div className="notice">{notice}</div>}
+      {campaign !== 'partner' && !data && !error && <p className="muted">Loading…<span className="spinner" /></p>}
+
+      {campaign !== 'partner' && data && (
         <>
           {notYet && <p className="warn-text">Real sends open on {niceDate(data.startDate)}. Tests work any time.</p>}
           {over && <p className="warn-text">This campaign ended on {niceDate(data.endDate)}.</p>}

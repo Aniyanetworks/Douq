@@ -10,40 +10,40 @@
           "allowedOrigins": "*"
         }
       },
-      "id": "32cfe113-1d8a-44d4-be62-220697103e52",
+      "id": "af801acd-e327-4537-9345-66c4548e2b13",
       "name": "Bar API Webhook",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
       "position": [
-        0,
-        300
+        -9936,
+        6288
       ],
       "webhookId": "51e69fcd-4312-4e58-94a3-20b0b48fb117"
     },
     {
       "parameters": {
-        "jsCode": "// ============================================================\n// CONFIG – bartender site API (see bar-app/README.md)\n// ============================================================\nconst base = {\n  STAFF_PIN: 'CHANGE-ME',   // shared PIN bartenders type on the site – change it when staff leave\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  MUG_FIELD: 'vWklTcHjmQV1tW52XIAb',\n  MUG_STATUS_FIELD: 'citZ7RA1sh8YIjMkfmhH', // GHL dropdown: Requested / Ordered / Received / Delivered / Cancelled\n  MUG_STATUSES: ['Requested', 'Ordered', 'Received', 'Delivered', 'Cancelled'],\n  MUG_STATUS_TAGS: { Requested: 'ordered by member', Ordered: 'order processing by vendor', Received: 'received by bartender', Delivered: 'delivered to member', Cancelled: 'mug order cancelled' }, // a GHL workflow on each tag texts the member\n  INITIAL_POUR_DATE: 'i9s94p3uVbJ8Gs5IrWHU',\n  REMINDER_LOG_OBJECT: 'custom_objects.reminder_logs',\n  MEMBER_TAG: 'mug-club-member',     // only Mug Club members are listed\n  MEMBER_CACHE_SECONDS: 60, // all tablets share one GHL read per minute\n  // Monthly perks shown on each member card (mug pricing and merch are unlimited: the sites count them from the Perk Log)\n  PERKS: [\n    { key: 'free_pour', label: 'Free Monthly Pour',   status: 'nQ1XQVxK7dt5x2jkmzQK', period: 'sfwSQ746eytoaIErT1xL', date: 'Kzbwb0nNxFhlcNZoMrvP' },\n    { key: 'four_pack', label: '50% off 4-Pack',  status: 'CPdRbUyVL44UpTcIOHzc', period: 'BpyqJNV3NHbz4mdskVzq', date: 'HmCaCCkzQGO0AE69ca22' },\n  ],\n};\nbase.SERVICE_KEY = 'CHANGE-ME-SERVICE-KEY'; // lets workflow 1 read the saved settings (must match its Config)\nbase.DEFAULTS = { locationId: base.LOCATION_ID, memberTag: base.MEMBER_TAG, mugNumberFieldId: base.MUG_FIELD, mugStatusFieldId: base.MUG_STATUS_FIELD };\n// Settings saved on the member counter's Settings page override the values above\nconst saved = $getWorkflowStaticData('global').settings || {};\nconst g = saved.ghl || {};\nif (saved.pin) base.STAFF_PIN = saved.pin;\nif (g.locationId) base.LOCATION_ID = g.locationId;\nif (g.memberTag) base.MEMBER_TAG = g.memberTag;\nif (g.mugNumberFieldId) base.MUG_FIELD = g.mugNumberFieldId;\nif (g.mugStatusFieldId) base.MUG_STATUS_FIELD = g.mugStatusFieldId;\nreturn [{ json: base }];"
+        "jsCode": "// ============================================================\n// CONFIG – bartender site API (see bar-app/README.md)\n// ============================================================\nconst base = {\n  STAFF_PIN: 'CHANGE-ME',   // shared PIN bartenders type on the site – change it when staff leave\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  MUG_FIELD: 'vWklTcHjmQV1tW52XIAb',\n  MUG_STATUS_FIELD: 'citZ7RA1sh8YIjMkfmhH', // GHL dropdown: Requested / Ordered / Received / Delivered / Cancelled\n  MUG_STATUSES: ['Requested', 'Ordered', 'Received', 'Delivered', 'Cancelled'],\n  MUG_STATUS_TAGS: { Requested: 'ordered by member', Ordered: 'order processing by vendor', Received: 'received by bartender', Delivered: 'delivered to member', Cancelled: 'mug order cancelled' }, // a GHL workflow on each tag texts the member\n  INITIAL_POUR_DATE: 'i9s94p3uVbJ8Gs5IrWHU',\n  REMINDER_LOG_OBJECT: 'custom_objects.reminder_logs',\n  MEMBER_TAG: 'mug-club-member',     // only Mug Club members are listed\n  MEMBER_CACHE_SECONDS: 60, // all tablets share one GHL read per minute\n  // Monthly perks shown on each member card (mug pricing and merch are unlimited: the sites count them from the Perk Log)\n  PERKS: [\n    { key: 'free_pour', label: 'Free Monthly Pour',   status: 'nQ1XQVxK7dt5x2jkmzQK', period: 'sfwSQ746eytoaIErT1xL', date: 'Kzbwb0nNxFhlcNZoMrvP' },\n    { key: 'four_pack', label: '50% off 4-Pack',  status: 'CPdRbUyVL44UpTcIOHzc', period: 'BpyqJNV3NHbz4mdskVzq', date: 'HmCaCCkzQGO0AE69ca22' },\n  ],\n};\nbase.SERVICE_KEY = 'BUVd3JpACbXgMD90QtgJ2vX27e1g-4hd'; // lets workflow 1 read the saved settings (must match its Config)\nbase.DEFAULTS = { locationId: base.LOCATION_ID, memberTag: base.MEMBER_TAG, mugNumberFieldId: base.MUG_FIELD, mugStatusFieldId: base.MUG_STATUS_FIELD };\n// Settings saved on the member counter's Settings page override the values above\nconst saved = $getWorkflowStaticData('global').settings || {};\nconst g = saved.ghl || {};\nif (saved.pin) base.STAFF_PIN = saved.pin;\nif (g.locationId) base.LOCATION_ID = g.locationId;\nif (g.memberTag) base.MEMBER_TAG = g.memberTag;\nif (g.mugNumberFieldId) base.MUG_FIELD = g.mugNumberFieldId;\nif (g.mugStatusFieldId) base.MUG_STATUS_FIELD = g.mugStatusFieldId;\nreturn [{ json: base }];"
       },
-      "id": "6505dbac-7c6f-4631-be57-f33cd76be673",
+      "id": "91d87b5b-fcef-448e-8515-d3b3d201017e",
       "name": "Config",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        224,
-        300
+        -9712,
+        6288
       ]
     },
     {
       "parameters": {
-        "jsCode": "// Checks the staff PIN and picks what the site asked for: members | log | reminders | mug-status | member-update | settings | campaign.\nconst cfg = $('Config').first().json;\nconst body = $('Bar API Webhook').first().json.body || {};\n// Other workflows read the saved settings with the service key (no PIN)\nif (body.action === 'settings-service') {\n  return [{ json: { route: cfg.SERVICE_KEY && body.serviceKey === cfg.SERVICE_KEY ? 'settings' : 'denied' } }];\n}\nif (!cfg.STAFF_PIN || cfg.STAFF_PIN === 'CHANGE-ME' || String(body.pin || '') !== String(cfg.STAFF_PIN)) {\n  return [{ json: { route: 'denied' } }];\n}\nif (body.action === 'settings-get' || body.action === 'settings-save') return [{ json: { route: 'settings' } }];\n// Text campaigns (workflow 12): Founders or Christmas: batch status and start\nif (/^campaign-(status|send|test|newbatch|email)$/.test(String(body.action))) return [{ json: { route: 'campaign', campaign: body.campaign === 'christmas' ? 'christmas' : 'founders', action: body.action, batch: body.batch, size: body.size, preview: body.preview === true, email: body.email, phone: body.phone, channel: ['email', 'text'].includes(body.channel) ? body.channel : 'both' } }];\nconst route = ['log', 'reminders', 'mug-status', 'member-update'].includes(body.action) ? body.action : 'members';\nreturn [{ json: { route, from: body.from || '', to: body.to || '', contactId: body.contactId || '', status: body.status || '', name: body.name, email: body.email, phone: body.phone, mug: body.mug, tier: body.tier } }];"
+        "jsCode": "// Checks the staff PIN and picks what the site asked for: members | log | reminders | mug-status | member-update | settings | campaign.\nconst cfg = $('Config').first().json;\nconst body = $('Bar API Webhook').first().json.body || {};\n// Other workflows read the saved settings with the service key (no PIN)\nif (body.action === 'settings-service') {\n  return [{ json: { route: cfg.SERVICE_KEY && body.serviceKey === cfg.SERVICE_KEY ? 'settings' : 'denied' } }];\n}\nif (!cfg.STAFF_PIN || cfg.STAFF_PIN === 'CHANGE-ME' || String(body.pin || '') !== String(cfg.STAFF_PIN)) {\n  return [{ json: { route: 'denied' } }];\n}\nif (body.action === 'settings-get' || body.action === 'settings-save') return [{ json: { route: 'settings' } }];\n// Campaigns: Founders or Christmas texts (workflow 12), or partner details reminders (workflow 16)\nif (/^campaign-(status|send|test|newbatch|email)$/.test(String(body.action))) return [{ json: { route: 'campaign', campaign: ['christmas', 'partner'].includes(body.campaign) ? body.campaign : 'founders', action: body.action, contactIds: Array.isArray(body.contactIds) ? body.contactIds.map(String).slice(0, 200) : [], batch: body.batch, size: body.size, preview: body.preview === true, email: body.email, phone: body.phone, channel: ['email', 'text'].includes(body.channel) ? body.channel : 'both' } }];\nconst route = ['log', 'reminders', 'mug-status', 'member-update'].includes(body.action) ? body.action : 'members';\nreturn [{ json: { route, from: body.from || '', to: body.to || '', contactId: body.contactId || '', status: body.status || '', name: body.name, email: body.email, phone: body.phone, mug: body.mug, tier: body.tier } }];"
       },
-      "id": "984bcb0c-bccf-4a54-926c-b74a9b60cd07",
+      "id": "ad63ffd2-ff41-4861-b699-7e9e1ccc1075",
       "name": "Check Request",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        448,
-        300
+        -9488,
+        6288
       ]
     },
     {
@@ -228,7 +228,7 @@
                 },
                 "conditions": [
                   {
-                    "id": "b44c31b2-5201-496d-a428-d21b903dfb92",
+                    "id": "c4a8f284-76e5-4d40-8893-f42b5544570e",
                     "leftValue": "={{ $json.route }}",
                     "rightValue": "campaign",
                     "operator": {
@@ -246,26 +246,26 @@
         },
         "options": {}
       },
-      "id": "38b7b214-05ea-4870-a925-422af1d7ffd3",
+      "id": "83bfdcf8-3364-4a62-868e-3fc7b7f39841",
       "name": "Route Request",
       "type": "n8n-nodes-base.switch",
       "typeVersion": 3.2,
       "position": [
-        672,
-        300
+        -9264,
+        6288
       ]
     },
     {
       "parameters": {
         "jsCode": "// One search request per page of contacts with a mug number (members are filtered by tag afterwards).\nconst items = [];\nfor (let page = 1; page <= 50; page++) items.push({ json: { page, pageLimit: 100 } }); // up to 5,000 contacts\nreturn items;"
       },
-      "id": "f275446e-1432-45fd-829b-584d83038e9a",
+      "id": "7baeb7e6-7da5-4cf4-bedb-00583f46cef6",
       "name": "Build Search Pages",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1344,
-        160
+        -8592,
+        6144
       ]
     },
     {
@@ -293,82 +293,79 @@
         "options": {
           "batching": {
             "batch": {
-              "batchSize": 5,
-              "batchInterval": 1000
+              "batchSize": 5
             }
           }
         }
       },
-      "id": "296ce451-8908-4241-b39e-99b9b6f24de1",
+      "id": "11908513-1abe-4e39-abc2-d0b819bcaa61",
       "name": "Find Members",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1568,
-        160
+        -8368,
+        6144
       ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpBearerAuth": {
           "id": "02x3PFajRyULMOOr",
           "name": "Douq GHL"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 4,
-      "waitBetweenTries": 5000
+      }
     },
     {
       "parameters": {
         "jsCode": "// Member list for the site: mug, name, and this month's perk status.\nconst cfg = $('Config').first().json;\nconst period = $now.toFormat('yyyy-MM');\nconst day = (v) => (v ? String(v).slice(0, 10) : '');\n// Tier letter from the contact's tags (P Pre Founder, F Founder, E Essentials, I Insider, V VIP); '' = no tier tag\nconst TIER_TAGS = { vip: 'V', insider: 'I', essentials: 'E', essential: 'E', founder: 'F', 'pre founder': 'P' };\nconst normTag = (t) => String(t).toLowerCase().replace(/[-_]+/g, ' ').replace(/\\s+/g, ' ').trim();\nconst tierOf = (tags) => { const have = new Set((tags || []).map(normTag)); const k = Object.keys(TIER_TAGS).find((t) => have.has(t)); return k ? TIER_TAGS[k] : ''; };\nconst seen = new Set();\nconst members = [];\nfor (const item of $input.all()) {\n  for (const c of item.json.contacts || []) {\n    if (seen.has(c.id) || !(c.tags || []).includes(cfg.MEMBER_TAG)) continue; // guests are not listed\n    seen.add(c.id);\n    const cf = {};\n    for (const f of c.customFields || []) cf[f.id] = f.value;\n    const mug = String(cf[cfg.MUG_FIELD] || '').trim();\n    if (!mug) continue;\n    members.push({\n      id: c.id,\n      mug,\n      name: [c.firstName, c.lastName].filter(Boolean).join(' ') || c.email || 'Unknown',\n      phone: c.phone || '',\n      email: c.email || '',\n      perks: cfg.PERKS.map(p => {\n        const used = cf[p.status] === 'Redeemed' && cf[p.period] === period;\n        return { key: p.key, label: p.label, used, date: used ? day(cf[p.date]) : '' };\n      }),\n      initialPour: day(cf[cfg.INITIAL_POUR_DATE]),\n      mugStatus: cf[cfg.MUG_STATUS_FIELD] || '',\n      tier: tierOf(c.tags),\n    });\n  }\n}\nmembers.sort((a, b) => a.mug.localeCompare(b.mug, undefined, { numeric: true }));\nconst result = { period, updatedAt: new Date().toISOString(), members };\n$getWorkflowStaticData('global').members = { at: Date.now(), result };\nreturn [{ json: result }];"
       },
-      "id": "d7efb48f-346d-4dbc-a56e-5eb536cdca41",
+      "id": "a1493137-f68d-4463-b7cd-37fbe7300609",
       "name": "Shape Members",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1792,
-        160
+        -8144,
+        6144
       ]
     },
     {
       "parameters": {
-        "respondWith": "firstIncomingItem",
         "options": {}
       },
-      "id": "fa90951e-3fab-4f97-9364-5f431697cd51",
+      "id": "6d3fa722-0cf8-4953-b352-88d62e3dcb0d",
       "name": "Send Members",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        2016,
-        160
+        -7920,
+        6144
       ]
     },
     {
       "parameters": {
         "jsCode": "// Perk Log records between from and to (business days, YYYY-MM-DD), newest first.\nconst req = $('Check Request').first().json;\nconst from = req.from || '0000-00-00';\nconst to = req.to || '9999-99-99';\nconst prop = (p, k) => p[k] ?? p[`custom_objects.perk_logs.${k}`] ?? '';\nconst seen = new Set();\nconst log = [];\nfor (const item of $input.all()) {\n  for (const r of item.json.records || []) {\n    if (seen.has(r.id)) continue;\n    seen.add(r.id);\n    const p = r.properties || {};\n    const loggedAt = prop(p, 'logged_at') || r.createdAt || '';\n    const businessDay = String(prop(p, 'business_day') || loggedAt).slice(0, 10);\n    if (businessDay < from || businessDay > to) continue;\n    log.push({\n      loggedAt, businessDay,\n      mug: prop(p, 'mug'), member: prop(p, 'member'), perk: prop(p, 'perk'), event: prop(p, 'event'),\n      orderId: prop(p, 'toast_order_id'), checkNumber: prop(p, 'check_number'), detail: prop(p, 'detail'),\n    });\n  }\n}\nlog.sort((a, b) => String(b.loggedAt).localeCompare(String(a.loggedAt)));\nreturn [{ json: { from: req.from, to: req.to, log } }];"
       },
-      "id": "dc0600f2-7dbe-4d38-b458-0d908eaba25f",
+      "id": "1cd87714-562c-47a5-be41-4c800f074d1a",
       "name": "Filter Log",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1344,
-        400
+        -8592,
+        6384
       ]
     },
     {
       "parameters": {
-        "respondWith": "firstIncomingItem",
         "options": {}
       },
-      "id": "65b4b85d-15cc-467d-a681-ff22ede6956a",
+      "id": "795ea922-4242-4ba4-adeb-88725f33b82e",
       "name": "Send Log",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1568,
-        400
+        -8368,
+        6384
       ]
     },
     {
@@ -379,26 +376,26 @@
           "responseCode": 401
         }
       },
-      "id": "e1dd489a-0d99-4fba-822f-2953302df436",
+      "id": "a3f76bac-db3d-4e0a-9ebd-5d1d76d0e06f",
       "name": "Wrong PIN",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        896,
-        1000
+        -9040,
+        6992
       ]
     },
     {
       "parameters": {
         "jsCode": "// One search request per page of Perk Log records.\nconst items = [];\nfor (let page = 1; page <= 20; page++) items.push({ json: { page, pageLimit: 100 } }); // up to 2,000 log entries\nreturn items;"
       },
-      "id": "c8573e7f-f1e1-4527-a6bc-d34dfaff659e",
+      "id": "179b0c24-551e-48bf-aa19-bd9cb7680b06",
       "name": "Build Log Pages",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
-        400
+        -9040,
+        6384
       ]
     },
     {
@@ -426,41 +423,40 @@
         "options": {
           "batching": {
             "batch": {
-              "batchSize": 5,
-              "batchInterval": 1000
+              "batchSize": 5
             }
           }
         }
       },
-      "id": "083f8f94-2b06-40d0-9a2a-ceb9c0b8ec59",
+      "id": "e4d93d2b-be43-4049-b993-109b170634dc",
       "name": "Search Perk Logs",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
-        400
+        -8816,
+        6384
       ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpBearerAuth": {
           "id": "02x3PFajRyULMOOr",
           "name": "Douq GHL"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 4,
-      "waitBetweenTries": 5000
+      }
     },
     {
       "parameters": {
         "jsCode": "// One search request per page of Reminder Log records.\nconst items = [];\nfor (let page = 1; page <= 20; page++) items.push({ json: { page, pageLimit: 100 } }); // up to 2,000 reminders\nreturn items;"
       },
-      "id": "c643b8c9-7f3f-44f7-bd66-3d2d0318d42f",
+      "id": "ce1c8163-0a17-4e23-bfdf-95b08683e439",
       "name": "Build Reminder Pages",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
-        800
+        -9040,
+        6784
       ]
     },
     {
@@ -488,68 +484,66 @@
         "options": {
           "batching": {
             "batch": {
-              "batchSize": 5,
-              "batchInterval": 1000
+              "batchSize": 5
             }
           }
         }
       },
-      "id": "79c8b9ba-8968-493d-bf79-de3728dd1562",
+      "id": "de8cec44-81f4-4ac6-a6bc-9f586883f574",
       "name": "Search Reminder Logs",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
-        800
+        -8560,
+        6784
       ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpBearerAuth": {
           "id": "02x3PFajRyULMOOr",
           "name": "Douq GHL"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 4,
-      "waitBetweenTries": 5000
+      }
     },
     {
       "parameters": {
         "jsCode": "// Reminder Log records between from and to (YYYY-MM-DD), newest first.\nconst req = $('Check Request').first().json;\nconst from = req.from || '0000-00-00';\nconst to = req.to || '9999-99-99';\nconst prop = (p, k) => p[k] ?? p[`custom_objects.reminder_logs.${k}`] ?? '';\nconst seen = new Set();\nconst reminders = [];\nfor (const item of $input.all()) {\n  for (const r of item.json.records || []) {\n    if (seen.has(r.id)) continue;\n    seen.add(r.id);\n    const p = r.properties || {};\n    const sentAt = prop(p, 'sent_at') || r.createdAt || '';\n    const day = String(prop(p, 'business_day') || sentAt).slice(0, 10);\n    if (day < from || day > to) continue;\n    reminders.push({\n      sentAt, day, mug: prop(p, 'mug'), member: prop(p, 'member'), kind: prop(p, 'kind'),\n      unusedPerks: prop(p, 'unused_perks'), expiresOn: prop(p, 'expires_on'),\n    });\n  }\n}\nreminders.sort((a, b) => String(b.sentAt).localeCompare(String(a.sentAt)));\nreturn [{ json: { from: req.from, to: req.to, reminders } }];"
       },
-      "id": "dafb1a60-dc4e-47ac-b293-d1544f9c0003",
+      "id": "351703a3-1a43-457d-8ba1-26c3466659ee",
       "name": "Filter Reminders",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        1344,
-        800
+        -8320,
+        6784
       ]
     },
     {
       "parameters": {
-        "respondWith": "firstIncomingItem",
         "options": {}
       },
-      "id": "9ab806a7-c930-41ee-ab23-c1a287b20e07",
+      "id": "53ab5e89-6dff-45c4-b040-55d1e5bb9b9e",
       "name": "Send Reminders",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1568,
-        800
+        -8096,
+        6784
       ]
     },
     {
       "parameters": {
         "jsCode": "// Reuses the member list read in the last MEMBER_CACHE_SECONDS (live webhook runs only).\nconst cfg = $('Config').first().json;\nconst cached = $getWorkflowStaticData('global').members;\nconst fresh = cached && Date.now() - cached.at < cfg.MEMBER_CACHE_SECONDS * 1000;\nreturn [{ json: fresh ? { fresh: true, ...cached.result } : { fresh: false } }];"
       },
-      "id": "13386f9a-6cd5-4dbf-a1da-f80832c0bb78",
+      "id": "be5c1454-13f6-4d6c-a88e-362476f96630",
       "name": "Member Cache",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
-        0
+        -9040,
+        5984
       ]
     },
     {
@@ -577,40 +571,39 @@
         },
         "options": {}
       },
-      "id": "b594b3df-45a1-419b-8036-fa8263b5c732",
+      "id": "e1e4f9d6-a3b1-404e-98f1-9fb4094e81d9",
       "name": "Cache Fresh?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        1120,
-        0
+        -8816,
+        5984
       ]
     },
     {
       "parameters": {
-        "respondWith": "firstIncomingItem",
         "options": {}
       },
-      "id": "babbbd32-939e-43af-a671-da2b63303545",
+      "id": "f7f410e7-0962-4159-a553-101b7efb415d",
       "name": "Send Cached Members",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1344,
-        -80
+        -8592,
+        5904
       ]
     },
     {
       "parameters": {
         "jsCode": "// Staff set a member's mug status (Requested / Ordered / Received / Delivered / Cancelled) from the bar site.\nconst cfg = $('Config').first().json;\nconst req = $('Check Request').first().json;\nif (!/^[A-Za-z0-9]{10,40}$/.test(req.contactId)) throw new Error('Bad contact id');\nif (!cfg.MUG_STATUSES.includes(req.status)) throw new Error('Bad mug status');\nif (!cfg.MUG_STATUS_FIELD || cfg.MUG_STATUS_FIELD.startsWith('REPLACE')) throw new Error('MUG_STATUS_FIELD is not set in Config');\n$getWorkflowStaticData('global').members = null; // the next member list read sees the change\nreturn [{ json: { contactId: req.contactId, status: req.status, tag: cfg.MUG_STATUS_TAGS[req.status] } }];"
       },
-      "id": "40522662-4b8b-492d-bc55-68d839cc49a3",
+      "id": "c8ebfaee-dcf8-47fc-87e7-b6d58b3281a0",
       "name": "Validate Mug Status",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
-        1200
+        -9040,
+        7184
       ]
     },
     {
@@ -637,23 +630,23 @@
         "jsonBody": "={{ JSON.stringify({ customFields: [{ id: $('Config').first().json.MUG_STATUS_FIELD, field_value: $json.status }] }) }}",
         "options": {}
       },
-      "id": "7c3081d2-974b-406c-ba65-81fef3e15ded",
+      "id": "731a8355-b87c-4d11-9661-14f4411f9635",
       "name": "Save Mug Status",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
-        1200
+        -8816,
+        7184
       ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpBearerAuth": {
           "id": "02x3PFajRyULMOOr",
           "name": "Douq GHL"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 4,
-      "waitBetweenTries": 5000
+      }
     },
     {
       "parameters": {
@@ -679,23 +672,23 @@
         "jsonBody": "={{ JSON.stringify({ body: 'Mug status: ' + $('Validate Mug Status').first().json.status + ' (set on the bar site)' }) }}",
         "options": {}
       },
-      "id": "aa83bdba-c134-4e55-aae2-5d4fcb9bcf3a",
+      "id": "453580a2-5db7-4045-b318-112057479542",
       "name": "Add Mug Status Note",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1344,
-        1200
+        -8592,
+        7184
       ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpBearerAuth": {
           "id": "02x3PFajRyULMOOr",
           "name": "Douq GHL"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 4,
-      "waitBetweenTries": 5000
+      }
     },
     {
       "parameters": {
@@ -703,13 +696,13 @@
         "responseBody": "={{ JSON.stringify({ ok: true, status: $('Validate Mug Status').first().json.status }) }}",
         "options": {}
       },
-      "id": "6e7c400a-ca25-464d-bb65-b0145bcd212d",
+      "id": "143d832a-c2c4-4574-b970-d9a856d52eef",
       "name": "Mug Status Saved",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1792,
-        1200
+        -8144,
+        7184
       ]
     },
     {
@@ -736,49 +729,48 @@
         "jsonBody": "={{ JSON.stringify({ tags: [$('Validate Mug Status').first().json.tag] }) }}",
         "options": {}
       },
-      "id": "1e9791db-1f95-43b0-8774-3d6df61c7590",
+      "id": "51bd1ab1-6926-4f80-b1ac-abf4591d028c",
       "name": "Tag Mug Status",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1568,
-        1200
+        -8368,
+        7184
       ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpBearerAuth": {
           "id": "02x3PFajRyULMOOr",
           "name": "Douq GHL"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 4,
-      "waitBetweenTries": 5000
+      }
     },
     {
       "parameters": {
         "jsCode": "// Settings page of the member counter: reads or saves the staff PIN and the connection settings (kept in n8n).\n// \"settings-get\" and \"settings-save\" need the staff PIN; \"settings-service\" (used by workflow 1) needs the service key.\nconst cfg = $('Config').first().json;\nconst body = $('Bar API Webhook').first().json.body || {};\nconst st = $getWorkflowStaticData('global');\nconst view = () => {\n  const s = st.settings || {};\n  return { ok: true, settings: { ghl: s.ghl || {}, urls: s.urls || {}, toast: s.toast || {} }, defaults: { ...cfg.DEFAULTS, ...(st.defaults1 || {}) }, pinChanged: !!s.pin, updatedAt: s.updatedAt || '' };\n};\n// Workflow 1 reports its built-in values so the Settings page can show them\nif (body.action === 'settings-service' && body.defaults && typeof body.defaults === 'object') {\n  const d = body.defaults;\n  const keep = {};\n  for (const k of ['alertWebhookUrl', 'newMemberWebhookUrl', 'restaurantGuid']) if (typeof d[k] === 'string' && d[k].length < 500) keep[k] = d[k];\n  for (const k of ['benefits', 'benefitKinds', 'benefitLabels']) if (d[k] && typeof d[k] === 'object' && !Array.isArray(d[k])) keep[k] = d[k];\n  st.defaults1 = keep;\n}\nif (body.action !== 'settings-save') return [{ json: view() }];\n\nconst inc = body.settings || {};\nconst errors = [];\nconst cur = st.settings || {};\nconst next = { ghl: { ...(cur.ghl || {}) }, urls: { ...(cur.urls || {}) }, toast: { ...(cur.toast || {}) } };\nconst TEXT = {\n  ghl: { locationId: /^[\\w.:-]{6,60}$/, memberTag: /^[\\w .:-]{1,60}$/, mugNumberFieldId: /^[\\w.:-]{6,60}$/, mugStatusFieldId: /^[\\w.:-]{6,60}$/ },\n  urls: { alertWebhookUrl: /^https:\\/\\/\\S+$/, newMemberWebhookUrl: /^https:\\/\\/\\S+$/, signupFormUrl: /^https:\\/\\/\\S+$/ },\n  toast: { restaurantGuid: /^[\\w-]{8,64}$/ },\n};\nfor (const [sec, fields] of Object.entries(TEXT)) {\n  for (const [key, re] of Object.entries(fields)) {\n    const v = inc[sec] && inc[sec][key];\n    if (typeof v !== 'string') continue;\n    const t = v.trim();\n    if (!t) delete next[sec][key];\n    else if (!re.test(t)) errors.push(`${sec}.${key} is not valid`);\n    else next[sec][key] = t;\n  }\n}\nconst KINDS = ['monthly', 'once', 'log'];\nconst MAPS = { benefits: (v) => typeof v === 'string' && /^\\w+$/.test(v), benefitKinds: (v) => KINDS.includes(v), benefitLabels: (v) => typeof v === 'string' && v.length > 0 && v.length < 120 };\nfor (const [key, ok] of Object.entries(MAPS)) {\n  const v = inc.toast && inc.toast[key];\n  if (v === undefined) continue;\n  if (v === null || v === '') { delete next.toast[key]; continue; }\n  if (typeof v !== 'object' || Array.isArray(v) || !Object.keys(v).length || !Object.values(v).every(ok)) errors.push(`toast.${key} must be a JSON object with valid values`);\n  else next.toast[key] = v;\n}\nlet pin = cur.pin;\nif (typeof body.newPin === 'string' && body.newPin) {\n  if (!/^[\\x21-\\x7e]{4,32}$/.test(body.newPin)) errors.push('The new PIN must be 4 to 32 characters (letters, numbers, symbols, no spaces)');\n  else pin = body.newPin;\n}\nif (errors.length) return [{ json: { ok: false, errors } }];\nst.settings = { ...next, ...(pin ? { pin } : {}), updatedAt: new Date().toISOString() };\nreturn [{ json: view() }];"
       },
-      "id": "45e45c0e-48b4-484e-ab29-dee9e1d22407",
+      "id": "9516c946-1e85-4617-ba41-bc4aac0f54fb",
       "name": "Settings",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        972,
-        820
+        -8784,
+        6944
       ]
     },
     {
       "parameters": {
-        "respondWith": "firstIncomingItem",
         "options": {}
       },
-      "id": "98286b7e-4ae6-45e6-9d9f-2967e4d97fdb",
+      "id": "9cc2a0ec-2da8-4e65-a0af-8606d3ab8dfb",
       "name": "Send Settings",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
       "position": [
-        1232,
-        820
+        -8576,
+        6944
       ]
     },
     {
@@ -790,8 +782,8 @@
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        896,
-        1500
+        -8800,
+        6592
       ]
     },
     {
@@ -823,18 +815,18 @@
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        1120,
-        1500
+        -8576,
+        6592
       ],
+      "retryOnFail": true,
+      "maxTries": 4,
+      "waitBetweenTries": 5000,
       "credentials": {
         "httpBearerAuth": {
           "id": "02x3PFajRyULMOOr",
           "name": "Douq GHL"
         }
-      },
-      "retryOnFail": true,
-      "maxTries": 4,
-      "waitBetweenTries": 5000
+      }
     },
     {
       "parameters": {
@@ -910,15 +902,15 @@
     {
       "parameters": {
         "method": "POST",
-        "url": "https://n8n.srv1300653.hstgr.cloud/webhook/founders-campaign",
+        "url": "={{ $json.campaign === 'partner' ? 'https://n8n.srv1300653.hstgr.cloud/webhook/partner-details-campaign' : 'https://n8n.srv1300653.hstgr.cloud/webhook/founders-campaign' }}",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ secret: 'VTNLn3qmT0Sw2dcuICHPBtNdeBqA2BzQCKUaUpmN', campaign: $json.campaign, action: $json.action, batch: $json.batch, size: $json.size, preview: $json.preview, email: $json.email, phone: $json.phone, channel: $json.channel }) }}",
+        "jsonBody": "={{ JSON.stringify({ secret: 'VTNLn3qmT0Sw2dcuICHPBtNdeBqA2BzQCKUaUpmN', campaign: $json.campaign, action: $json.action, batch: $json.batch, size: $json.size, preview: $json.preview, email: $json.email, phone: $json.phone, channel: $json.channel, contactIds: $json.contactIds }) }}",
         "options": {
           "timeout": 110000
         }
       },
-      "id": "a518cc39-0fb9-4a51-9a8d-989a7166c51a",
+      "id": "9ced004b-b4de-4ced-a22f-85e63406a3f7",
       "name": "Campaign Call",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
@@ -932,7 +924,7 @@
         "respondWith": "firstIncomingItem",
         "options": {}
       },
-      "id": "102f2f0b-77a0-4a9c-9a50-e1d31ffabe28",
+      "id": "598f757d-923c-4c73-b74d-e9ee2cf23104",
       "name": "Send Campaign",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,

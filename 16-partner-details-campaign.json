@@ -1,0 +1,774 @@
+{
+  "name": "16.Craft Mountain – Partner Details Campaign (counter app)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "partner-details-campaign",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "id": "ece71de0-7747-45e5-919f-ada10dde3650",
+      "name": "Campaign Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        200
+      ],
+      "webhookId": "3a9ffbe0-1b12-4576-bc0d-4d4c68a227c2"
+    },
+    {
+      "parameters": {
+        "jsCode": "// ============================================================\n// CONFIG - partner details reminders, sent from the counter app's Campaign tab (see README.md)\n// Called by workflow 6 (Bartender Site API) for campaign 'partner'. Workflow 14 keeps doing the weekly cleanup.\n// ============================================================\nconst cfg = {\n  LOCATION_ID: 'XTpY4DQ6CrYVvesFdX3K',\n  SECRET: 'CHANGE-ME-CAMPAIGN-SECRET',                              // the same secret workflow 6 sends to the campaign workflows\n  NEEDED_TAG: 'partner-details-needed',     // members who paid for the partner add-on but whose partner is not registered\n  REMINDER_TAG: 'partner-details-reminder', // the GHL workflow \"Partner Details Reminder - Email\" runs when this tag is added\n  MEMBER_TAG: 'mug-club-member',            // a partner counts as registered once their own contact has this tag\n  PARTNER_EMAIL_FIELD: '3EchTsgaL50DSvuQDoCC', // on the partner's contact this holds the member's email (set by workflows 11 and 13)\n  MAX_REMINDERS: 4,                         // same limit as workflow 14\n  COUNT_TAG: 'partner-reminded-',           // partner-reminded-1 ... -4: how many were sent\n  NO_REPLY_TAG: 'partner-details-no-reply', // members with this tag are shown but not reminded\n};\nconst b = $json.body || {};\nconst out = (x) => [{ json: { ...cfg, SECRET: undefined, ...x } }];\nif (!b.secret || b.secret !== cfg.SECRET) return out({ route: 'bad', error: 'Not allowed' });\nconst action = String(b.action || '');\nif (action === 'campaign-status') return out({ route: 'list' });\nif (action === 'campaign-send') {\n  const ids = [...new Set((Array.isArray(b.contactIds) ? b.contactIds : []).map(String).filter(Boolean))].slice(0, 200);\n  if (!ids.length) return out({ route: 'bad', error: 'Pick at least one member to remind.' });\n  return out({ route: 'send', ids });\n}\nif (action === 'campaign-test') {\n  const email = String(b.email || '').trim().toLowerCase();\n  if (!/^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$/.test(email)) return out({ route: 'bad', error: 'Enter a valid test email.' });\n  return out({ route: 'test', email, phone: String(b.phone || '').trim() });\n}\nreturn out({ route: 'bad', error: 'Unknown request' });"
+      },
+      "id": "8de87370-a797-438c-9e00-5dfc97c4f646",
+      "name": "Check",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        220,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "01163bc6-7a9b-4290-a442-910da2205593",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "list",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "list"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "75aec811-8824-410b-86e8-f717841a785c",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "send",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "send"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "80cbfbb7-fed2-47b9-b9af-61d2c8305e25",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "test",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "test"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "id": "79ccd50a-4495-4b2a-8315-3818b2b4e0ef",
+                    "leftValue": "={{ $json.route }}",
+                    "rightValue": "bad",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "bad"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8367f6c2-177d-4be5-8d95-2954a8bc49e6",
+      "name": "Route",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        440,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Both lists, up to 1,000 contacts each\nconst cfg = $('Check').first().json;\nconst out = [];\nfor (const tag of [cfg.NEEDED_TAG, cfg.MEMBER_TAG]) for (let page = 1; page <= 10; page++) out.push({ json: { tag, page } });\nreturn out;"
+      },
+      "id": "7928d901-c10e-46d7-a37e-e544c7a58acb",
+      "name": "Search Pages",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        660,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/contacts/search",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {
+          "batching": {
+            "batch": {
+              "batchSize": 5,
+              "batchInterval": 1000
+            }
+          }
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Check').first().json.LOCATION_ID, page: $json.page, pageLimit: 100, filters: [{ field: 'tags', operator: 'contains', value: [$json.tag] }] }) }}"
+      },
+      "id": "71ba45b2-c810-4ffd-adec-bb1e5ae894fd",
+      "name": "Find Contacts",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        100
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "// Everyone tagged partner-details-needed, with how many reminders they have had and whether their partner has registered.\n// Registered = another contact with the member tag whose Partner Email is this member's email (same rule as workflow 14).\nconst cfg = $('Check').first().json;\nconst low = (v) => String(v || '').trim().toLowerCase();\nconst partnerOf = (c) => low(((c.customFields || []).find((f) => f.id === cfg.PARTNER_EMAIL_FIELD) || {}).value);\nconst all = new Map();\nfor (const item of $input.all()) {\n  // a failed search must not look like \"no partner found\": stop instead\n  if (!Array.isArray(item.json.contacts)) throw new Error('The contact search failed. Nothing was sent.');\n  for (const c of item.json.contacts) all.set(c.id, c);\n}\nconst people = [...all.values()];\nconst has = (c, t) => (c.tags || []).map(low).includes(low(t));\nconst members = people.filter((c) => has(c, cfg.NEEDED_TAG)).map((m) => {\n  let sent = 0;\n  while (sent < cfg.MAX_REMINDERS && has(m, cfg.COUNT_TAG + (sent + 1))) sent++;\n  const email = low(m.email);\n  const partner = email ? people.find((p) => p.id !== m.id && has(p, cfg.MEMBER_TAG) && partnerOf(p) === email) : null;\n  const registered = !!partner;\n  const noReply = has(m, cfg.NO_REPLY_TAG);\n  const status = registered ? 'registered' : !email ? 'no-email' : noReply ? 'no-reply' : sent >= cfg.MAX_REMINDERS ? 'limit' : 'due';\n  return {\n    contactId: m.id,\n    name: [m.firstName, m.lastName].filter(Boolean).join(' ') || '(no name)',\n    hasEmail: !!email,\n    sent,\n    registered,\n    partner: partner ? [partner.firstName, partner.lastName].filter(Boolean).join(' ') : '',\n    status,\n  };\n}).sort((a, b) => a.name.localeCompare(b.name));\nreturn [{ json: { members, max: cfg.MAX_REMINDERS } }];"
+      },
+      "id": "185681db-3f53-4d3c-864d-4dd912f8b22f",
+      "name": "Pick Members",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "c840060e-7850-4415-b23a-8201d6d08f30",
+              "leftValue": "={{ $('Check').first().json.route === 'send' }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "46d45417-019d-47b2-9631-b1775a46992f",
+      "name": "Send?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1320,
+        100
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, campaign: 'partner', max: $json.max, members: $json.members, updatedAt: $now.toISO() }) }}",
+        "options": {}
+      },
+      "id": "6dd1b410-86ce-40cd-aa71-e3ae575377f1",
+      "name": "Respond List",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1540,
+        0
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Only the members staff picked who can still be reminded: has an email, partner not registered, under the limit, no no-reply tag\nconst cfg = $('Check').first().json;\nconst picked = new Set(cfg.ids);\nconst due = $json.members.filter((m) => picked.has(m.contactId) && m.status === 'due');\nconst skipped = picked.size - due.length;\nif (!due.length) return [{ json: { none: true, skipped } }];\nreturn due.map((m) => ({ json: { ...m, countTag: cfg.COUNT_TAG + (m.sent + 1), skipped } }));"
+      },
+      "id": "88abb892-1f69-48de-bb2f-e914786042cf",
+      "name": "Due",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1540,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "f38fe479-eaa1-469b-9478-57b12a157d29",
+              "leftValue": "={{ $json.none === true }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "105cfe39-1ce2-41c4-a808-f21a2596d4b2",
+      "name": "Nobody Due?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [
+        1760,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Due').item.json.contactId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [ $('Check').first().json.REMINDER_TAG ] }) }}"
+      },
+      "id": "23bb6bb9-a12a-46ae-a4c4-3a8aaa20d49f",
+      "name": "Remove Old Reminder Tag",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1980,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Due').item.json.contactId }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [ $('Check').first().json.REMINDER_TAG, $('Due').item.json.countTag ] }) }}"
+      },
+      "id": "3c0bd0e1-abd2-45a3-b268-6b71d0820dca",
+      "name": "Tag Reminder",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2200,
+        300
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const items = $('Due').all();\nreturn [{ json: { count: items.length, names: items.map((i) => i.json.name), skipped: items[0].json.skipped } }];"
+      },
+      "id": "5b110312-f7e5-41a0-97f8-50e0674f1fc4",
+      "name": "Sent",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2420,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, count: $json.count || 0, sent: $json.names || [], skipped: $json.skipped || 0 }) }}",
+        "options": {}
+      },
+      "id": "aa8c9dcd-6e63-4760-9389-b6270ebf96c5",
+      "name": "Respond Send",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        2640,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://services.leadconnectorhq.com/contacts/upsert",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ locationId: $('Check').first().json.LOCATION_ID, email: $('Check').first().json.email, phone: $('Check').first().json.phone || undefined, source: 'Partner reminder test' }) }}"
+      },
+      "id": "5578adf0-124e-4785-acda-ac73b3d7d71b",
+      "name": "Upsert Test Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        400
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "DELETE",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Upsert Test Contact').item.json.contact.id }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [ $('Check').first().json.REMINDER_TAG ] }) }}"
+      },
+      "id": "5c435d66-05c1-47fa-9926-e7d3a7e9c59c",
+      "name": "Remove Test Tag",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        880,
+        400
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://services.leadconnectorhq.com/contacts/{{ $('Upsert Test Contact').item.json.contact.id }}/tags",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBearerAuth",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Version",
+              "value": "2021-07-28"
+            },
+            {
+              "name": "Accept",
+              "value": "application/json"
+            }
+          ]
+        },
+        "options": {},
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tags: [ $('Check').first().json.REMINDER_TAG ] }) }}"
+      },
+      "id": "588a3c71-2e01-4c5b-9308-38f95081f06c",
+      "name": "Tag Test Contact",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1100,
+        400
+      ],
+      "credentials": {
+        "httpBearerAuth": {
+          "id": "02x3PFajRyULMOOr",
+          "name": "Douq GHL"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, tested: [ $('Check').first().json.email ] }) }}",
+        "options": {}
+      },
+      "id": "88d9c09c-ddb4-41b7-8970-a886975081dc",
+      "name": "Respond Test",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        1320,
+        400
+      ]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ error: $json.error }) }}",
+        "options": {}
+      },
+      "id": "501db2f6-9374-4a53-a868-256a658acde4",
+      "name": "Respond Error",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [
+        660,
+        600
+      ]
+    }
+  ],
+  "connections": {
+    "Campaign Webhook": {
+      "main": [
+        [
+          {
+            "node": "Check",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check": {
+      "main": [
+        [
+          {
+            "node": "Route",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route": {
+      "main": [
+        [
+          {
+            "node": "Search Pages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Search Pages",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Upsert Test Contact",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond Error",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Search Pages": {
+      "main": [
+        [
+          {
+            "node": "Find Contacts",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Find Contacts": {
+      "main": [
+        [
+          {
+            "node": "Pick Members",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Pick Members": {
+      "main": [
+        [
+          {
+            "node": "Send?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send?": {
+      "main": [
+        [
+          {
+            "node": "Due",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond List",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Due": {
+      "main": [
+        [
+          {
+            "node": "Nobody Due?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Nobody Due?": {
+      "main": [
+        [
+          {
+            "node": "Respond Send",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Remove Old Reminder Tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Old Reminder Tag": {
+      "main": [
+        [
+          {
+            "node": "Tag Reminder",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Reminder": {
+      "main": [
+        [
+          {
+            "node": "Sent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Sent": {
+      "main": [
+        [
+          {
+            "node": "Respond Send",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Upsert Test Contact": {
+      "main": [
+        [
+          {
+            "node": "Remove Test Tag",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Remove Test Tag": {
+      "main": [
+        [
+          {
+            "node": "Tag Test Contact",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Tag Test Contact": {
+      "main": [
+        [
+          {
+            "node": "Respond Test",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1"
+  }
+}
