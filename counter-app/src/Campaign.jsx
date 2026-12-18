@@ -12,10 +12,12 @@ const CAMPAIGNS = {
     label: 'Christmas Special',
     title: 'Christmas Special campaign',
     workflow: 'Christmas 3 - Campaign',
-    intro: 'Members get the $7.99 partner offer; everyone else gets Essentials for $15.99. Test first, email everyone once, then start one text batch a day (the account sends at most 500 texts a day). People who already joined are skipped.',
-    testNote: 'Sends the Christmas email, text or both to one contact only.',
+    intro: 'Members get the $7.99 partner offer; everyone else gets Essentials for $15.99, or $23.98 with a spouse or partner. Test first, then email everyone. People who already joined are skipped. Texts are off for now.',
+    testNote: 'Sends the Christmas email to one contact only.',
+    texts: false, // text batches hidden for now (email only); set to true to show them again
   },
   founders: {
+    hidden: true, // text-only campaign, hidden while texts are off
     label: 'Founders',
     title: 'Founders text campaign',
     workflow: 'Founders Essential Text Blast',
@@ -108,7 +110,7 @@ export default function Campaign({ pin, onAuthError }) {
 
   // ----- send a test (inline card, by channel)
   const runTest = async (channel) => {
-    if (!testTo.email.trim() || !testTo.phone.trim()) { setTestError('Enter a test email and phone first.'); return; }
+    if (!testTo.email.trim() || (channel !== 'email' && !testTo.phone.trim())) { setTestError(channel === 'email' ? 'Enter a test email first.' : 'Enter a test email and phone first.'); return; }
     setTestBusy(channel);
     setTestError('');
     setTestDone('');
@@ -217,9 +219,10 @@ export default function Campaign({ pin, onAuthError }) {
   const over = !!(data && data.endDate && today && today > data.endDate);
   const email = data && data.email;
 
-  const testButtons = campaign === 'christmas'
-    ? [['email', 'Test email'], ['text', 'Test text'], ['both', 'Test both']]
-    : [['text', 'Send test text']];
+  const textsOn = cc.texts !== false;
+  const testButtons = campaign !== 'christmas' ? [['text', 'Send test text']]
+    : textsOn ? [['email', 'Test email'], ['text', 'Test text'], ['both', 'Test both']]
+    : [['email', 'Send test email']];
 
   return (
     <section className="panel campaign">
@@ -230,7 +233,7 @@ export default function Campaign({ pin, onAuthError }) {
         </div>
         <div className="row campaign-actions">
           <div className="campaign-switch" role="tablist" aria-label="Campaign">
-            {Object.entries(CAMPAIGNS).map(([key, c]) => (
+            {Object.entries(CAMPAIGNS).filter(([key, c]) => !c.hidden || key === campaign).map(([key, c]) => (
               <button key={key} role="tab" aria-selected={campaign === key} className={campaign === key ? '' : 'secondary'} onClick={() => setCampaign(key)}>{c.label}</button>
             ))}
           </div>
@@ -250,8 +253,13 @@ export default function Campaign({ pin, onAuthError }) {
           {over && <p className="warn-text">This campaign ended on {niceDate(data.endDate)}.</p>}
 
           <div className="summary">
-            <div className="mini"><strong>{people.toLocaleString('en-US')}</strong><span className="label">People in the text batches</span></div>
-            <div className="mini"><strong>{startedCount} of {batches.length}</strong><span className="label">Batches started</span></div>
+            {textsOn ? <>
+              <div className="mini"><strong>{people.toLocaleString('en-US')}</strong><span className="label">People in the text batches</span></div>
+              <div className="mini"><strong>{startedCount} of {batches.length}</strong><span className="label">Batches started</span></div>
+            </> : email && <>
+              <div className="mini"><strong>{email.started ? email.queued.toLocaleString('en-US') : '–'}</strong><span className="label">People emailed</span></div>
+              <div className="mini"><strong>{(email.sent[0] || 0).toLocaleString('en-US')}</strong><span className="label">First email sent</span></div>
+            </>}
             {data.enrolled != null
               ? <div className="mini"><strong>{data.enrolled.toLocaleString('en-US')}</strong><span className="label">Joined so far</span></div>
               : <div className="mini"><strong>{batches.reduce((a, b) => a + (b.texts[0] || 0), 0).toLocaleString('en-US')}</strong><span className="label">Texted so far</span></div>}
@@ -266,9 +274,9 @@ export default function Campaign({ pin, onAuthError }) {
                 <label>Test email
                   <input type="email" value={testTo.email} disabled={!!testBusy} onChange={(e) => setTestTo({ ...testTo, email: e.target.value })} />
                 </label>
-                <label>Test phone
+                {textsOn && <label>Test phone
                   <input type="tel" value={testTo.phone} disabled={!!testBusy} placeholder="+1 555 123 4567" onChange={(e) => setTestTo({ ...testTo, phone: e.target.value })} />
-                </label>
+                </label>}
               </div>
               <div className="test-buttons">
                 {testButtons.map(([ch, label], i) => (
@@ -305,7 +313,8 @@ export default function Campaign({ pin, onAuthError }) {
             )}
           </div>
 
-          {/* Step 3: text batches */}
+          {/* Step 3: text batches (hidden while texts are off) */}
+          {textsOn && <>
           <div className="row step-head">
             <div className="step-title"><span className="step-num">{email ? 3 : 2}</span><h3>Text batches · one a day</h3></div>
             <button className="secondary" onClick={openFresh}>New batch</button>
@@ -349,6 +358,7 @@ export default function Campaign({ pin, onAuthError }) {
               );
             })}
           </div>
+          </>}
           <p className="label">Updated {dateTime(data.updatedAt)}. The bars count people the GHL workflows have already messaged.</p>
         </>
       )}
