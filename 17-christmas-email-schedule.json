@@ -7,7 +7,15 @@
           "interval": [
             {
               "field": "cronExpression",
+              "expression": "0 7 18 12 *"
+            },
+            {
+              "field": "cronExpression",
               "expression": "0 8 18 12 *"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "0 7 19 12 *"
             },
             {
               "field": "cronExpression",
@@ -15,7 +23,15 @@
             },
             {
               "field": "cronExpression",
+              "expression": "30 6 22 12 *"
+            },
+            {
+              "field": "cronExpression",
               "expression": "30 7 22 12 *"
+            },
+            {
+              "field": "cronExpression",
+              "expression": "0 7 24 12 *"
             },
             {
               "field": "cronExpression",
@@ -35,7 +51,7 @@
     },
     {
       "parameters": {
-        "jsCode": "// Which send is due now (Mountain time). Workflow 12 refuses a send that is early or already done.\nconst SENDS = { '12-18': 1, '12-19': 2, '12-22': 3, '12-24': 4 };\nconst day = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Denver' }).slice(5);\nconst send = SENDS[day];\nif (!send) return [];\nreturn [{ json: { send } }];"
+        "jsCode": "// Which send is due now (Mountain time): the test copy 1h before it (to the 2 test addresses), then the send itself.\n// Workflow 12 refuses anything early or already done.\nconst SENDS = { '12-18': [1, '08:00'], '12-19': [2, '08:00'], '12-22': [3, '07:30'], '12-24': [4, '08:00'] };\nconst now = new Date();\nconst day = now.toLocaleDateString('en-CA', { timeZone: 'America/Denver' }).slice(5);\nconst hm = now.toLocaleTimeString('en-GB', { timeZone: 'America/Denver', hour: '2-digit', minute: '2-digit', hour12: false });\nconst s = SENDS[day];\nif (!s) return [];\nif (hm < s[1]) return [0, 1].map((to) => ({ json: { action: 'campaign-scheduled-test', send: s[0], to } }));\nreturn [{ json: { action: 'campaign-email', send: s[0] } }];"
       },
       "id": "8de9678d-65a3-4abe-8e27-5b1b740a713c",
       "name": "Which Send",
@@ -52,9 +68,15 @@
         "url": "https://n8n.srv1300653.hstgr.cloud/webhook/founders-campaign",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ secret: 'CHANGE-ME-CAMPAIGN-SECRET', action: 'campaign-email', campaign: 'christmas', send: $json.send }) }}",
+        "jsonBody": "={{ JSON.stringify({ secret: 'CHANGE-ME-CAMPAIGN-SECRET', action: $json.action, campaign: 'christmas', send: $json.send, to: $json.to }) }}",
         "options": {
-          "timeout": 600000
+          "timeout": 600000,
+          "batching": {
+            "batch": {
+              "batchSize": 1,
+              "batchInterval": 5000
+            }
+          }
         }
       },
       "id": "19b0af91-f7c3-45ee-ba21-291bb0986393",

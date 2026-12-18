@@ -39,6 +39,22 @@ export function EmailMinis({ schedule }) {
   </>;
 }
 
+const timeOnly = (iso) => new Date(iso).toLocaleTimeString('en-US', { timeZone: TZ, hour: 'numeric', minute: '2-digit' }) + ' MT';
+
+// Test copy 1 hour before a send, to the test addresses only.
+function TestLine({ s, now }) {
+  const tests = s.tests || [];
+  if (!s.testAt || !tests.length) return null;
+  const sent = tests.filter((t) => t.sentAt).length;
+  const to = tests.map((t) => t.email).join(', ');
+  let text, cls;
+  if (sent === tests.length) { text = <>✓ Test sent at {timeOnly(tests[0].sentAt)}</>; cls = 'done'; }
+  else if (Date.parse(s.testAt) > now) { text = <>Test at {timeOnly(s.testAt)} · in <b>{countdown(Date.parse(s.testAt) - now)}</b></>; cls = 'later'; }
+  else if (!s.started) { text = sent ? <>Test sent to {sent} of {tests.length}…</> : <>Test sending…</>; cls = 'sending'; }
+  else { text = <>Test not sent ({sent} of {tests.length})</>; cls = 'missed'; }
+  return <div className={`send-test ${cls}`}><span>{text}</span><span className="send-test-to">{to}</span></div>;
+}
+
 export default function EmailSchedule({ schedule }) {
   const now = useNow();
   const next = schedule.find((s) => !s.started && Date.parse(s.at) > now) || null;
@@ -51,7 +67,7 @@ export default function EmailSchedule({ schedule }) {
         <span className="step-num">2</span><h3>Email schedule · Mountain time</h3>
         {!next && <span className="pill mug-delivered">All sends done</span>}
       </div>
-      <p className="label">Goes out automatically to everyone with an email address who has not joined yet. Nobody needs to press anything.</p>
+      <p className="label">Goes out automatically to everyone with an email address who has not joined yet. A test copy goes to the test addresses 1 hour before each send. Nobody needs to press anything.</p>
       <ol className="send-pipeline">
         {schedule.map((s) => {
           const st = sendState(s, now, next);
@@ -65,6 +81,7 @@ export default function EmailSchedule({ schedule }) {
                 </div>
                 <div className="send-when">{when(s.at)}</div>
                 {st === 'next' && <div className="send-countdown">Starts in <b>{countdown(Date.parse(s.at) - now)}</b></div>}
+                <TestLine s={s} now={now} />
                 {s.started && <div className="send-when">{(s.queued || 0).toLocaleString('en-US')} people{s.sending ? ` · ${(s.reached || 0).toLocaleString('en-US')} tagged so far` : ''}</div>}
               </div>
             </li>
