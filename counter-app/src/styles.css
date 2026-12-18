@@ -471,3 +471,18 @@ dialog.intake::backdrop { background: rgba(25, 60, 49, .45); }
 .ok-text { background: #e7f3ea; color: #1f5135; border-radius: 8px; padding: 8px 10px; font-size: 13px; margin: 0; }
 .bar-row.wide-label { grid-template-columns: 130px 1fr auto; }
 @media (max-width: 760px) { .step-grid, .test-fields { grid-template-columns: 1fr; } .campaign-switch { display: flex; width: 100%; } .campaign-head { flex-direction: column; } }
+
+/* ---------- Christmas email schedule (Campaign tab) ---------- */
+.send-pipeline { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
+.send-step { position: relative; display: flex; gap: 12px; padding: 0 0 14px; }
+.send-step:not(:last-child)::before { content: ''; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: #d9ded5; }
+.send-step.done:not(:last-child)::before { background: var(--ok); }
+.send-step .dot { flex: none; }
+.send-step.done .dot { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
+.send-step.sending .dot, .send-step.due .dot { color: #fff; background: var(--green-dark); border-color: var(--green-dark); }
+.send-step.next .dot { border-color: var(--green); color: var(--green); animation: pulse 1.6s ease-out infinite; }
+.send-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-top: 6px; }
+.send-info strong { font-size: 15px; }
+.send-countdown { font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
+.mini strong { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .send-step.next .dot { animation: none; } }

@@ -173,7 +173,7 @@ export const sendPartnerReminderTest = (pin, { email = '', phone = '' } = {}) =>
 const demoBatches = (texts) => [1, 2, 3, 4, 5, 6].map((n) => ({ batch: n, total: n === 6 ? 475 : 480, texts: texts(n), started: false, startedAt: '', startedDate: '', queued: 0, finishedAt: '', sending: false }));
 const demoCampaigns = {
   founders: { today: '2026-12-15', textLabels: ['Text 1', 'Text 2', 'Text 3'], batches: demoBatches((n) => (n === 1 ? [480, 470, 0] : [0, 0, 0])), email: null, enrolled: null, startDate: '', endDate: '' },
-  christmas: { today: '2026-12-15', textLabels: ['Text'], batches: demoBatches(() => [0]), email: { started: false, startedAt: '', queued: 0, finishedAt: '', sending: false, sent: [0, 0] }, enrolled: 3, startDate: '2026-12-15', endDate: '2026-12-25' },
+  christmas: { today: '2026-12-15', textLabels: ['Text'], batches: demoBatches(() => [0]), email: { started: false, startedAt: '', queued: 0, finishedAt: '', sending: false, sent: [0, 0], schedule: [['2026-12-18T08:00:00-07:00', 'First email'], ['2026-12-19T08:00:00-07:00', 'First email'], ['2026-12-22T07:30:00-07:00', 'First email'], ['2026-12-24T08:00:00-07:00', 'Last chance']].map(([at, email], i) => ({ send: i + 1, at, email, started: false, startedAt: '', queued: 0, finishedAt: '', sending: false, reached: 0 })) }, enrolled: 3, startDate: '2026-12-15', endDate: '2026-12-25' },
 };
 const demoCampaign = (c) => demoCampaigns[c === 'christmas' ? 'christmas' : 'founders'];
 const demoPartners = [

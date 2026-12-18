@@ -144,9 +144,17 @@ Runs December 15-25. Pages: `/christmas` (Essentials offer) and `/christmas-part
 | `/christmas-partner-join` | $7.99/month, partner add-on for existing members | `partner-special` |
 
 All three prices are grandfathered: do not edit them. People tagged `christmas-2026-enrollee` (already joined) are skipped by the texts and emails. On Dec 26 turn off the $15.99 and $23.98 checkouts; existing subscriptions keep billing.
-- **Texts:** GHL workflow "Christmas 3 - Text (you start a text batch)" (tag `christmas-send`), sent in the same batches as the Founders campaign.
-- **Email 1:** GHL workflow "Christmas 4 - First email (you press Email everyone)" (tag `christmas-email-send`, added by "Email everyone" in the Campaign tab). It adds `christmas-email-1-sent`.
-- **Email 2:** GHL workflow "Christmas 5 - Last chance email Dec 23 (after the first email is sent)" starts on `christmas-email-1-sent`, waits until Dec 23 10:00, skips anyone who has joined since, then adds `christmas-email-2-sent`.
+- **Texts: off for now.** GHL workflow "Christmas 3 - Campaign (you start a text batch)" (tag `christmas-send`) is in Draft, and the counter app hides the text batches and the Founders tab (`texts: false` / `hidden: true` in `counter-app/src/Campaign.jsx`).
+- **Email schedule (workflow 17 → workflow 12), Mountain time:**
+
+  | Send | When | Tag added | GHL workflow |
+|---|---|---|---|
+  | 1 | Fri Dec 18, 8:00 AM | `christmas-email-send` | Christmas 4 - First email |
+  | 2 | Sat Dec 19, 8:00 AM | `christmas-resend-dec19` | Christmas 4 - First email |
+  | 3 | Tue Dec 22, 7:30 AM | `christmas-resend-dec22` | Christmas 4 - First email |
+  | 4 | Thu Dec 24, 8:00 AM | `christmas-lastchance-send` | Christmas 5 - Last chance email |
+
+  Workflow 17 (`17-christmas-email-schedule.json`, timezone America/Denver) calls workflow 12 with `campaign-email` and the send number at each time. Workflow 12 (`EMAIL_SENDS` in Config) tags everyone with an email address, email DND off and no `christmas-2026-enrollee`; each send runs once and is refused more than 10 minutes before its time. Christmas 4 has one trigger per tag and allows re-entry; it adds `christmas-email-1-sent`. Christmas 5 has no wait step any more; it adds `christmas-email-2-sent`. Both skip anyone who has joined. The Campaign tab shows the sends with a countdown to the next one. To change a time, edit both `EMAIL_SENDS` (workflow 12) and the cron rules (workflow 17).
 - **Essentials checkout:** GHL workflow "Christmas 1 - Essentials purchase $15.99 (someone buys Essentials)" tags the buyer and calls workflow 4.
 - **Partner checkout (workflow 13):** GHL workflow "Christmas 2 - Partner purchase $7.99 (a member buys the partner add-on)" posts the member's contact id to the `christmas-partner` webhook. Workflow 13 creates the partner as an Essentials member with their own number.
 - **Couple checkout:** GHL workflow "Christmas 6 - Couple purchase $23.98 (someone buys for themselves and a partner)" tags the buyer, calls workflow 4 for the buyer's number, then posts to `christmas-partner` so workflow 13 creates the partner.

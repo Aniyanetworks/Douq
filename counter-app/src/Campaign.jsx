@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { getCampaign, sendCampaignBatch, sendCampaignTest, newCampaignBatch, sendCampaignEmail, AuthError } from '../../bar-app/src/api.js';
 import { dateTime } from '../../bar-app/src/format.js';
+import EmailSchedule, { EmailMinis } from './EmailSchedule.jsx';
 import PartnerReminders from './PartnerReminders.jsx';
 
 const POLL_MS = 15_000;
@@ -12,7 +13,7 @@ const CAMPAIGNS = {
     label: 'Christmas Special',
     title: 'Christmas Special campaign',
     workflow: 'Christmas 3 - Campaign',
-    intro: 'Members get the $7.99 partner offer; everyone else gets Essentials for $15.99, or $23.98 with a spouse or partner. Test first, then email everyone. People who already joined are skipped. Texts are off for now.',
+    intro: 'Members get the $7.99 partner offer; everyone else gets Essentials for $15.99, or $23.98 with a spouse or partner. Emails go out automatically on the schedule below (Mountain time); send yourself a test any time. People who already joined are skipped. Texts are off for now.',
     testNote: 'Sends the Christmas email to one contact only.',
     texts: false, // text batches hidden for now (email only); set to true to show them again
   },
@@ -101,7 +102,7 @@ export default function Campaign({ pin, onAuthError }) {
   }, [load, campaign]);
 
   // while a batch or the email is being started, keep the numbers fresh
-  const busy = !!(data && (data.batches.some((b) => b.sending) || (data.email && data.email.sending)));
+  const busy = !!(data && (data.batches.some((b) => b.sending) || (data.email && (data.email.sending || (data.email.schedule || []).some((x) => x.sending)))));
   useEffect(() => {
     if (!busy) return undefined;
     const t = setInterval(load, POLL_MS);
@@ -119,7 +120,7 @@ export default function Campaign({ pin, onAuthError }) {
       const who = (res.tested || []).join(', ') || 'the test contact';
       const what = channel === 'email' ? 'The test email' : channel === 'text' ? 'The test text' : 'The test email and text';
       setTestDone(campaign === 'christmas'
-        ? `${what} is on its way to ${who}.${channel !== 'text' ? ' The last-chance email follows on Dec 23.' : ''}`
+        ? `${what} is on its way to ${who}.`
         : `Test started for ${who}. Text 1 goes out now; the next texts follow the workflow's schedule.`);
     } catch (err) {
       if (err instanceof AuthError) return onAuthError();
@@ -218,6 +219,7 @@ export default function Campaign({ pin, onAuthError }) {
   const notYet = !!(data && data.startDate && today && today < data.startDate);
   const over = !!(data && data.endDate && today && today > data.endDate);
   const email = data && data.email;
+  const schedule = email && Array.isArray(email.schedule) && email.schedule.length ? email.schedule : null;
 
   const textsOn = cc.texts !== false;
   const testButtons = campaign !== 'christmas' ? [['text', 'Send test text']]
@@ -256,7 +258,7 @@ export default function Campaign({ pin, onAuthError }) {
             {textsOn ? <>
               <div className="mini"><strong>{people.toLocaleString('en-US')}</strong><span className="label">People in the text batches</span></div>
               <div className="mini"><strong>{startedCount} of {batches.length}</strong><span className="label">Batches started</span></div>
-            </> : email && <>
+            </> : schedule ? <EmailMinis schedule={schedule} /> : email && <>
               <div className="mini"><strong>{email.started ? email.queued.toLocaleString('en-US') : '–'}</strong><span className="label">People emailed</span></div>
               <div className="mini"><strong>{(email.sent[0] || 0).toLocaleString('en-US')}</strong><span className="label">First email sent</span></div>
             </>}
@@ -269,7 +271,7 @@ export default function Campaign({ pin, onAuthError }) {
             {/* Step 1: test */}
             <div className="step-card">
               <div className="step-title"><span className="step-num">1</span><h3>Send a test</h3></div>
-              <p className="label">{cc.testNote} Use an email and number whose owner agreed to get them.</p>
+              <p className="label">{cc.testNote} Use {textsOn ? 'an email and number' : 'an email address'} whose owner agreed to get them.</p>
               <div className="test-fields">
                 <label>Test email
                   <input type="email" value={testTo.email} disabled={!!testBusy} onChange={(e) => setTestTo({ ...testTo, email: e.target.value })} />
@@ -289,8 +291,9 @@ export default function Campaign({ pin, onAuthError }) {
               {testDone && <p className="ok-text">{testDone}</p>}
             </div>
 
-            {/* Step 2: email everyone */}
-            {email && (
+            {/* Step 2: the scheduled email sends (newer server), or "email everyone" once (older server) */}
+            {schedule && <EmailSchedule schedule={schedule} />}
+            {email && !schedule && (
               <div className={`step-card${email.started ? ' started' : ''}`}>
                 <div className="step-title">
                   <span className="step-num">2</span><h3>Email everyone</h3>
