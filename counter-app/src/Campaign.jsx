@@ -116,7 +116,7 @@ export default function Campaign({ pin, onAuthError }) {
     setTestError('');
     setTestDone('');
     try {
-      const res = await sendCampaignTest(pin, { ...testTo, channel }, campaign);
+      const res = await sendCampaignTest(pin, { email: testTo.email, phone: channel === 'email' ? '' : testTo.phone, channel }, campaign);
       const who = (res.tested || []).join(', ') || 'the test contact';
       const what = channel === 'email' ? 'The test email' : channel === 'text' ? 'The test text' : 'The test email and text';
       setTestDone(campaign === 'christmas'
@@ -219,6 +219,8 @@ export default function Campaign({ pin, onAuthError }) {
   const notYet = !!(data && data.startDate && today && today < data.startDate);
   const over = !!(data && data.endDate && today && today > data.endDate);
   const email = data && data.email;
+  // Quick picks: the scheduled test addresses (workflow 12 TEST_SENDS) and the default test contact
+  const testPicks = [...new Set([...((email && email.schedule && email.schedule[0] && email.schedule[0].tests) || []).map((t) => String(t.email).toLowerCase()), DEFAULT_TEST.email])];
   const schedule = email && Array.isArray(email.schedule) && email.schedule.length ? email.schedule : null;
 
   const textsOn = cc.texts !== false;
@@ -276,6 +278,12 @@ export default function Campaign({ pin, onAuthError }) {
                 <label>Test email
                   <input type="email" value={testTo.email} disabled={!!testBusy} onChange={(e) => setTestTo({ ...testTo, email: e.target.value })} />
                 </label>
+                {testPicks.length > 1 && <div className="test-picks" role="group" aria-label="Pick a test email">
+                  {testPicks.map((e) => (
+                    <button key={e} type="button" className={`test-pick${testTo.email.trim().toLowerCase() === e ? ' on' : ''}`} disabled={!!testBusy}
+                      onClick={() => { setTestTo({ ...testTo, email: e }); setTestError(''); setTestDone(''); }}>{e}</button>
+                  ))}
+                </div>}
                 {textsOn && <label>Test phone
                   <input type="tel" value={testTo.phone} disabled={!!testBusy} placeholder="+1 555 123 4567" onChange={(e) => setTestTo({ ...testTo, phone: e.target.value })} />
                 </label>}

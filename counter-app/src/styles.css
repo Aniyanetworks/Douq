@@ -501,3 +501,8 @@ dialog.intake::backdrop { background: rgba(25, 60, 49, .45); }
 .send-test.missed { background: #fbeaea; color: #9b2c2c; }
 .send-test-to { opacity: 0.75; word-break: break-all; }
 .send-row.next .send-test { background: rgba(255, 255, 255, 0.7); }
+
+.test-picks { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px; }
+.test-pick { width: auto; padding: 5px 10px; border-radius: 999px; font-size: 0.82rem; font-weight: 500; background: #fff; color: #2d3a2f; border: 1px solid #d6dbd3; }
+.test-pick:not(.on):hover:not(:disabled) { border-color: #2c5a3f; background: #f2f7f3; }
+.test-pick.on, .test-pick.on:disabled { background: #234f38; color: #fff; border-color: #234f38; }
