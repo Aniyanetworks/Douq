@@ -49,22 +49,23 @@ export default function EmailSchedule({ schedule }) {
     <div className="step-card send-schedule">
       <div className="step-title">
         <span className="step-num">2</span><h3>Email schedule · Mountain time</h3>
-        {next ? <span className="pill mug-received">Next in {countdown(Date.parse(next.at) - now)}</span>
-          : <span className="pill mug-delivered">All sends done</span>}
+        {!next && <span className="pill mug-delivered">All sends done</span>}
       </div>
       <p className="label">Goes out automatically to everyone with an email address who has not joined yet. Nobody needs to press anything.</p>
       <ol className="send-pipeline">
         {schedule.map((s) => {
           const st = sendState(s, now, next);
           return (
-            <li key={s.send} className={`send-step ${st}`}>
-              <span className="dot" aria-hidden="true">{st === 'done' ? '✓' : s.send}</span>
-              <div className="send-info">
-                <strong>{when(s.at)}</strong>
-                <span className="label">{s.email}</span>
-                <span className={`pill ${pill[st]}`}>{label[st]}</span>
-                {st === 'next' && <span className="send-countdown">in {countdown(Date.parse(s.at) - now)}</span>}
-                {s.started && <span className="label">{(s.queued || 0).toLocaleString('en-US')} people{s.sending ? ` · ${(s.reached || 0).toLocaleString('en-US')} tagged so far` : ''}</span>}
+            <li key={s.send} className={`send-row ${st}`}>
+              <div className="send-rail" aria-hidden="true"><span className="send-dot">{st === 'done' ? '✓' : s.send}</span></div>
+              <div className="send-body">
+                <div className="send-top">
+                  <strong>Email {s.send} · {s.email}</strong>
+                  <span className={`pill ${pill[st]}`}>{label[st]}</span>
+                </div>
+                <div className="send-when">{when(s.at)}</div>
+                {st === 'next' && <div className="send-countdown">Starts in <b>{countdown(Date.parse(s.at) - now)}</b></div>}
+                {s.started && <div className="send-when">{(s.queued || 0).toLocaleString('en-US')} people{s.sending ? ` · ${(s.reached || 0).toLocaleString('en-US')} tagged so far` : ''}</div>}
               </div>
             </li>
           );

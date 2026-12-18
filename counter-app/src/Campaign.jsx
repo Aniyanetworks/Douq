@@ -362,7 +362,7 @@ export default function Campaign({ pin, onAuthError }) {
             })}
           </div>
           </>}
-          <p className="label">Updated {dateTime(data.updatedAt)}. The bars count people the GHL workflows have already messaged.</p>
+          <p className="label">Updated {dateTime(data.updatedAt)}.{textsOn ? ' The bars count people the GHL workflows have already messaged.' : ''}</p>
         </>
       )}
 

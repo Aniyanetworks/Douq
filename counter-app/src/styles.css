@@ -473,16 +473,23 @@ dialog.intake::backdrop { background: rgba(25, 60, 49, .45); }
 @media (max-width: 760px) { .step-grid, .test-fields { grid-template-columns: 1fr; } .campaign-switch { display: flex; width: 100%; } .campaign-head { flex-direction: column; } }
 
 /* ---------- Christmas email schedule (Campaign tab) ---------- */
-.send-pipeline { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-direction: column; gap: 0; }
-.send-step { position: relative; display: flex; gap: 12px; padding: 0 0 14px; }
-.send-step:not(:last-child)::before { content: ''; position: absolute; left: 16px; top: 34px; bottom: 0; width: 2px; background: #d9ded5; }
-.send-step.done:not(:last-child)::before { background: var(--ok); }
-.send-step .dot { flex: none; }
-.send-step.done .dot { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
-.send-step.sending .dot, .send-step.due .dot { color: #fff; background: var(--green-dark); border-color: var(--green-dark); }
-.send-step.next .dot { border-color: var(--green); color: var(--green); animation: pulse 1.6s ease-out infinite; }
-.send-info { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; padding-top: 6px; }
-.send-info strong { font-size: 15px; }
-.send-countdown { font-weight: 700; color: var(--green); font-variant-numeric: tabular-nums; }
+.send-pipeline { list-style: none; margin: 2px 0 0; padding: 0; }
+.send-row { display: grid; grid-template-columns: 32px minmax(0, 1fr); column-gap: 12px; }
+.send-rail { position: relative; display: flex; justify-content: center; }
+.send-row:not(:last-child) .send-rail::after { content: ''; position: absolute; top: 34px; bottom: -2px; left: 50%; width: 2px; margin-left: -1px; background: #dde2d8; }
+.send-row.done:not(:last-child) .send-rail::after { background: var(--ok); }
+.send-dot { position: relative; z-index: 1; width: 30px; height: 30px; margin-top: 4px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #d9ded5; background: #fff; font-size: 13px; font-weight: 700; color: #6d786d; }
+.send-row.done .send-dot { color: var(--ok); background: var(--ok-bg); border-color: var(--ok); }
+.send-row.next .send-dot { color: #fff; background: var(--green-dark); border-color: var(--green-dark); animation: pulse 1.6s ease-out infinite; }
+.send-row.sending .send-dot, .send-row.due .send-dot { color: #fff; background: #907337; border-color: #907337; }
+.send-body { margin: 0 0 10px; padding: 8px 12px; border-radius: 10px; border: 1px solid transparent; }
+.send-row.next .send-body { background: var(--green-soft); border-color: #d3e0d0; }
+.send-top { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.send-top strong { font-size: 14px; color: #20362e; }
+.send-when { font-size: 13px; color: #6d786d; margin-top: 2px; }
+.send-countdown { margin-top: 6px; font-size: 13px; color: var(--green); }
+.send-countdown b { font-size: 16px; font-variant-numeric: tabular-nums; }
+.send-row.later .send-top strong { color: #4a574d; }
+.send-row.next .pill { background: #fff; color: var(--green-dark); border: 1px solid #c9d8c6; }
 .mini strong { font-variant-numeric: tabular-nums; }
-@media (prefers-reduced-motion: reduce) { .send-step.next .dot { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .send-row.next .send-dot { animation: none; } }
