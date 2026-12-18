@@ -3,6 +3,7 @@ import { getCampaign, sendCampaignBatch, sendCampaignTest, newCampaignBatch, sen
 import { dateTime } from '../../bar-app/src/format.js';
 import EmailSchedule, { EmailMinis } from './EmailSchedule.jsx';
 import PartnerReminders from './PartnerReminders.jsx';
+import { CHRISTMAS_EMAILS } from './christmasEmails.js';
 
 const POLL_MS = 15_000;
 const DEFAULT_TEST = { email: 'test.user01@mail.com', phone: '+1 437-529-3053' };
@@ -53,6 +54,8 @@ export default function Campaign({ pin, onAuthError }) {
   const startDialog = useRef(null);
   const emailDialog = useRef(null);
   const [testTo, setTestTo] = useState(DEFAULT_TEST);
+  const [emailKind, setEmailKind] = useState('first');   // which Christmas email the test sends
+  const [version, setVersion] = useState('other');       // preview only: member or everyone-else version
   const [testBusy, setTestBusy] = useState(''); // the channel being tested
   const [testError, setTestError] = useState('');
   const [testDone, setTestDone] = useState('');
@@ -116,7 +119,7 @@ export default function Campaign({ pin, onAuthError }) {
     setTestError('');
     setTestDone('');
     try {
-      const res = await sendCampaignTest(pin, { email: testTo.email, phone: channel === 'email' ? '' : testTo.phone, channel }, campaign);
+      const res = await sendCampaignTest(pin, { email: testTo.email, phone: channel === 'email' ? '' : testTo.phone, channel, emailKind: campaign === 'christmas' && channel === 'email' ? emailKind : 'first' }, campaign);
       const who = (res.tested || []).join(', ') || 'the test contact';
       const what = channel === 'email' ? 'The test email' : channel === 'text' ? 'The test text' : 'The test email and text';
       setTestDone(campaign === 'christmas'
@@ -226,7 +229,10 @@ export default function Campaign({ pin, onAuthError }) {
   const textsOn = cc.texts !== false;
   const testButtons = campaign !== 'christmas' ? [['text', 'Send test text']]
     : textsOn ? [['email', 'Test email'], ['text', 'Test text'], ['both', 'Test both']]
-    : [['email', 'Send test email']];
+    : [['email', `Send test: ${CHRISTMAS_EMAILS[emailKind].label}`]];
+  const pickEmails = campaign === 'christmas' && !textsOn;
+  const preview = CHRISTMAS_EMAILS[emailKind][version];
+  const firstName = '[First name]';
 
   return (
     <section className="panel campaign">
@@ -288,6 +294,29 @@ export default function Campaign({ pin, onAuthError }) {
                   <input type="tel" value={testTo.phone} disabled={!!testBusy} placeholder="+1 555 123 4567" onChange={(e) => setTestTo({ ...testTo, phone: e.target.value })} />
                 </label>}
               </div>
+              {pickEmails && <div className="email-pick">
+                <span className="label">Email to test</span>
+                <div className="seg" role="group" aria-label="Email to test">
+                  {Object.entries(CHRISTMAS_EMAILS).map(([k, e]) => (
+                    <button key={k} type="button" className={emailKind === k ? 'on' : ''} disabled={!!testBusy}
+                      onClick={() => { setEmailKind(k); setTestDone(''); setTestError(''); }}>
+                      {e.label}<small>{e.sends}</small>
+                    </button>
+                  ))}
+                </div>
+                <div className="email-preview">
+                  <div className="email-preview-top">
+                    <span className="label">Preview</span>
+                    <div className="seg small" role="group" aria-label="Preview version">
+                      <button type="button" className={version === 'other' ? 'on' : ''} onClick={() => setVersion('other')}>Not a member</button>
+                      <button type="button" className={version === 'member' ? 'on' : ''} onClick={() => setVersion('member')}>Member</button>
+                    </div>
+                  </div>
+                  <div className="email-preview-subject"><span>Subject</span>{preview.subject}</div>
+                  <div className="email-preview-body">{preview.body.replace(/\{\{first_name\}\}/g, firstName)}</div>
+                </div>
+                <p className="label small-note">GHL picks the version: contacts with the mug-club-member tag get the Member version, everyone else gets the Not a member version.</p>
+              </div>}
               <div className="test-buttons">
                 {testButtons.map(([ch, label], i) => (
                   <button key={ch} className={i === testButtons.length - 1 ? '' : 'secondary'} disabled={!!testBusy} onClick={() => runTest(ch)}>

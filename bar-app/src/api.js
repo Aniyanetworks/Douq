@@ -158,7 +158,7 @@ export const getCampaign = (pin, campaign = 'founders') => call('campaign-status
 export const sendCampaignBatch = (pin, batch, campaign = 'founders') => call('campaign-send', pin, { batch, campaign });
 // Texts (and for Christmas, emails) only one test contact (the email and phone given, or the default test contact), so the real messages can be checked first
 // channel: 'email' | 'text' | 'both'
-export const sendCampaignTest = (pin, { email = '', phone = '', channel = 'both' } = {}, campaign = 'founders') => call('campaign-test', pin, { email, phone, channel, campaign });
+export const sendCampaignTest = (pin, { email = '', phone = '', channel = 'both', emailKind = 'first' } = {}, campaign = 'founders') => call('campaign-test', pin, { email, phone, channel, campaign, emailKind });
 // New batch from contacts that are not in a batch yet: preview = just count them; otherwise create it with `size` contacts (batches are shared by all campaigns)
 export const newCampaignBatch = (pin, { size = 0, preview = false } = {}, campaign = 'founders') => call('campaign-newbatch', pin, { size, preview, campaign });
 // Christmas: emails everyone with an email address (once)
