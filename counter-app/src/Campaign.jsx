@@ -278,7 +278,7 @@ export default function Campaign({ pin, onAuthError }) {
 
           <div className={`step-grid${email ? '' : ' one'}`}>
             {/* Step 1: test */}
-            <div className="step-card">
+            <div className={`step-card${pickEmails ? ' ctest-card' : ''}`}>
               <div className="step-title"><span className="step-num">1</span><h3>Send a test</h3></div>
               {pickEmails ? <div className="ctest">
                 <p className="label">Sends one Christmas email to one address.</p>
@@ -304,8 +304,8 @@ export default function Campaign({ pin, onAuthError }) {
                     ))}
                   </div>
                 </div>
-                <details className="email-preview">
-                  <summary><span className="ctest-label">Preview</span><span className="email-preview-subj">{preview.subject}</span></summary>
+                <div className="email-preview">
+                  <div className="email-preview-head"><span className="ctest-label">Subject</span><span className="email-preview-subj">{preview.subject}</span></div>
                   <div className="email-preview-top">
                     <div className="seg small" role="group" aria-label="Preview version">
                       <button type="button" className={version === 'other' ? 'on' : ''} onClick={() => setVersion('other')}>Not a member</button>
@@ -314,7 +314,7 @@ export default function Campaign({ pin, onAuthError }) {
                     <span className="small-note">Members (mug-club-member) get the Member version.</span>
                   </div>
                   <div className="email-preview-body">{preview.body.replace(/\{\{first_name\}\}/g, firstName)}</div>
-                </details>
+                </div>
               </div> : <>
               <p className="label">{cc.testNote} Use {textsOn ? 'an email and number' : 'an email address'} whose owner agreed to get them.</p>
               <div className="test-fields">
