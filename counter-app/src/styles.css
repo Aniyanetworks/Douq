@@ -507,19 +507,27 @@ dialog.intake::backdrop { background: rgba(25, 60, 49, .45); }
 .test-pick:not(.on):hover:not(:disabled) { border-color: #2c5a3f; background: #f2f7f3; }
 .test-pick.on, .test-pick.on:disabled { background: #234f38; color: #fff; border-color: #234f38; }
 
-/* Christmas test: pick the email, preview it */
-.email-pick { display: grid; gap: 8px; margin: 12px 0 10px; }
-.seg { display: flex; gap: 0; border: 1px solid #d6dbd3; border-radius: 10px; overflow: hidden; background: #fff; }
-.seg button { flex: 1; width: auto; border-radius: 0; background: #fff; color: #2d3a2f; padding: 9px 10px; font-weight: 600; display: flex; flex-direction: column; align-items: center; gap: 1px; }
+/* Christmas test: compact picker and preview */
+.ctest { display: grid; gap: 8px; margin-bottom: 10px; }
+.ctest .label { margin: 0; }
+.ctest-row { display: grid; grid-template-columns: 52px 1fr; align-items: center; gap: 8px; }
+.ctest-label { font-size: 0.8rem; font-weight: 600; color: #5b6658; }
+.ctest select, .ctest input { width: 100%; padding: 7px 10px; font-size: 0.88rem; border: 1px solid #d6dbd3; border-radius: 8px; background: #fff; }
+.seg { display: flex; border: 1px solid #d6dbd3; border-radius: 8px; overflow: hidden; background: #fff; }
+.seg button { flex: 1; width: auto; border-radius: 0; background: #fff; color: #2d3a2f; padding: 6px 8px; font-size: 0.85rem; font-weight: 600; }
 .seg button + button { border-left: 1px solid #d6dbd3; }
-.seg button small { font-weight: 400; font-size: 0.75rem; opacity: 0.75; }
+.seg button small { font-weight: 400; font-size: 0.72rem; opacity: 0.75; }
 .seg button.on, .seg button.on:disabled { background: #234f38; color: #fff; }
 .seg button:not(.on):hover:not(:disabled) { background: #f2f7f3; }
-.seg.small { width: auto; border-radius: 999px; }
-.seg.small button { padding: 4px 12px; font-size: 0.8rem; flex: none; }
-.email-preview { border: 1px solid #e1e5de; border-radius: 10px; background: #fbfbf8; overflow: hidden; }
-.email-preview-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-bottom: 1px solid #e1e5de; }
-.email-preview-subject { padding: 8px 12px; border-bottom: 1px solid #e1e5de; font-weight: 600; font-size: 0.9rem; background: #fff; }
-.email-preview-subject span { display: block; font-weight: 400; font-size: 0.75rem; color: #6b7468; }
-.email-preview-body { padding: 10px 12px; white-space: pre-wrap; font-size: 0.85rem; line-height: 1.45; color: #2d3a2f; max-height: 320px; overflow: auto; background: #fff; }
-.small-note { font-size: 0.78rem; margin: 0; }
+.seg.small { border-radius: 999px; flex: none; }
+.seg.small button { padding: 3px 10px; font-size: 0.75rem; flex: none; }
+.email-preview { border: 1px solid #e1e5de; border-radius: 8px; background: #fff; }
+.email-preview summary { display: grid; grid-template-columns: 60px 1fr 14px; gap: 0; align-items: center; padding: 7px 10px 7px 0; cursor: pointer; list-style: none; }
+.email-preview summary::-webkit-details-marker { display: none; }
+.email-preview summary::after { content: '▸'; color: #6b7468; font-size: 0.8rem; }
+.email-preview[open] summary::after { content: '▾'; }
+.email-preview summary .ctest-label { padding-left: 10px; }
+.email-preview-subj { font-size: 0.85rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.email-preview-top { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; padding: 6px 10px; border-top: 1px solid #e1e5de; }
+.email-preview-body { padding: 8px 10px; border-top: 1px solid #e1e5de; white-space: pre-wrap; font-size: 0.8rem; line-height: 1.4; color: #2d3a2f; max-height: 220px; overflow: auto; }
+.small-note { font-size: 0.72rem; color: #6b7468; }

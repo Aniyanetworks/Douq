@@ -54,6 +54,7 @@ export default function Campaign({ pin, onAuthError }) {
   const startDialog = useRef(null);
   const emailDialog = useRef(null);
   const [testTo, setTestTo] = useState(DEFAULT_TEST);
+  const [otherTo, setOtherTo] = useState(false);   // typing an address not in the list
   const [emailKind, setEmailKind] = useState('first');   // which Christmas email the test sends
   const [version, setVersion] = useState('other');       // preview only: member or everyone-else version
   const [testBusy, setTestBusy] = useState(''); // the channel being tested
@@ -279,44 +280,52 @@ export default function Campaign({ pin, onAuthError }) {
             {/* Step 1: test */}
             <div className="step-card">
               <div className="step-title"><span className="step-num">1</span><h3>Send a test</h3></div>
+              {pickEmails ? <div className="ctest">
+                <p className="label">Sends one Christmas email to one address.</p>
+                <div className="ctest-row">
+                  <span className="ctest-label">To</span>
+                  <select value={testPicks.includes(testTo.email.trim().toLowerCase()) && !otherTo ? testTo.email.trim().toLowerCase() : '__other'} disabled={!!testBusy}
+                    onChange={(e) => { const v = e.target.value; setTestError(''); setTestDone('');
+                      if (v === '__other') { setOtherTo(true); setTestTo({ ...testTo, email: '' }); } else { setOtherTo(false); setTestTo({ ...testTo, email: v }); } }}>
+                    {testPicks.map((e) => <option key={e} value={e}>{e}</option>)}
+                    <option value="__other">Other address…</option>
+                  </select>
+                </div>
+                {(otherTo || !testPicks.includes(testTo.email.trim().toLowerCase())) && <div className="ctest-row">
+                  <span className="ctest-label" />
+                  <input type="email" placeholder="name@example.com" value={testTo.email} disabled={!!testBusy} onChange={(e) => setTestTo({ ...testTo, email: e.target.value })} />
+                </div>}
+                <div className="ctest-row">
+                  <span className="ctest-label">Email</span>
+                  <div className="seg compact" role="group" aria-label="Email to test">
+                    {Object.entries(CHRISTMAS_EMAILS).map(([k, e]) => (
+                      <button key={k} type="button" title={e.sends} className={emailKind === k ? 'on' : ''} disabled={!!testBusy}
+                        onClick={() => { setEmailKind(k); setTestDone(''); setTestError(''); }}>{e.label} <small>({e.sends.toLowerCase()})</small></button>
+                    ))}
+                  </div>
+                </div>
+                <details className="email-preview">
+                  <summary><span className="ctest-label">Preview</span><span className="email-preview-subj">{preview.subject}</span></summary>
+                  <div className="email-preview-top">
+                    <div className="seg small" role="group" aria-label="Preview version">
+                      <button type="button" className={version === 'other' ? 'on' : ''} onClick={() => setVersion('other')}>Not a member</button>
+                      <button type="button" className={version === 'member' ? 'on' : ''} onClick={() => setVersion('member')}>Member</button>
+                    </div>
+                    <span className="small-note">Members (mug-club-member) get the Member version.</span>
+                  </div>
+                  <div className="email-preview-body">{preview.body.replace(/\{\{first_name\}\}/g, firstName)}</div>
+                </details>
+              </div> : <>
               <p className="label">{cc.testNote} Use {textsOn ? 'an email and number' : 'an email address'} whose owner agreed to get them.</p>
               <div className="test-fields">
                 <label>Test email
                   <input type="email" value={testTo.email} disabled={!!testBusy} onChange={(e) => setTestTo({ ...testTo, email: e.target.value })} />
                 </label>
-                {testPicks.length > 1 && <div className="test-picks" role="group" aria-label="Pick a test email">
-                  {testPicks.map((e) => (
-                    <button key={e} type="button" className={`test-pick${testTo.email.trim().toLowerCase() === e ? ' on' : ''}`} disabled={!!testBusy}
-                      onClick={() => { setTestTo({ ...testTo, email: e }); setTestError(''); setTestDone(''); }}>{e}</button>
-                  ))}
-                </div>}
                 {textsOn && <label>Test phone
                   <input type="tel" value={testTo.phone} disabled={!!testBusy} placeholder="+1 555 123 4567" onChange={(e) => setTestTo({ ...testTo, phone: e.target.value })} />
                 </label>}
               </div>
-              {pickEmails && <div className="email-pick">
-                <span className="label">Email to test</span>
-                <div className="seg" role="group" aria-label="Email to test">
-                  {Object.entries(CHRISTMAS_EMAILS).map(([k, e]) => (
-                    <button key={k} type="button" className={emailKind === k ? 'on' : ''} disabled={!!testBusy}
-                      onClick={() => { setEmailKind(k); setTestDone(''); setTestError(''); }}>
-                      {e.label}<small>{e.sends}</small>
-                    </button>
-                  ))}
-                </div>
-                <div className="email-preview">
-                  <div className="email-preview-top">
-                    <span className="label">Preview</span>
-                    <div className="seg small" role="group" aria-label="Preview version">
-                      <button type="button" className={version === 'other' ? 'on' : ''} onClick={() => setVersion('other')}>Not a member</button>
-                      <button type="button" className={version === 'member' ? 'on' : ''} onClick={() => setVersion('member')}>Member</button>
-                    </div>
-                  </div>
-                  <div className="email-preview-subject"><span>Subject</span>{preview.subject}</div>
-                  <div className="email-preview-body">{preview.body.replace(/\{\{first_name\}\}/g, firstName)}</div>
-                </div>
-                <p className="label small-note">GHL picks the version: contacts with the mug-club-member tag get the Member version, everyone else gets the Not a member version.</p>
-              </div>}
+              </>}
               <div className="test-buttons">
                 {testButtons.map(([ch, label], i) => (
                   <button key={ch} className={i === testButtons.length - 1 ? '' : 'secondary'} disabled={!!testBusy} onClick={() => runTest(ch)}>
